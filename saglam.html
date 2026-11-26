@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gündəlik – yemək, içki, idman qeydləri</title>
+<style>
+:root{
+  --bg:#EEF3F1; --surface:#FFFFFF; --ink:#14262B; --muted:#5C6F73; --line:#D5E0DC;
+  --brand:#0E6B5C; --brand-ink:#FFFFFF; --danger:#B3342F;
+  --su:#2F7DD1; --cay:#B8741A; --qazli:#CC3F52; --kofe:#7A5340; --yemek:#4C8C4A; --idman:#7B4FD0;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ color-scheme:dark; --bg:#0F1A1C; --surface:#172528; --ink:#E7F0EE; --muted:#9BB0B1; --line:#27393C;
+    --brand:#3FB9A2; --brand-ink:#08201B; --danger:#F07A74;
+    --su:#6AAEF2; --cay:#E2A34F; --qazli:#EE7E8D; --kofe:#C49A85; --yemek:#82C37F; --idman:#AE8BF0; }
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:ui-rounded,"Avenir Next","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45;padding-bottom:80px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding:22px 0 10px}
+header h1{font-size:1.55rem;letter-spacing:-.01em}
+header p{color:var(--muted);font-size:.92rem}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;gap:6px;border-bottom:1px solid var(--line)}
+nav.tabs button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-weight:600}
+nav.tabs button[aria-selected="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+section{margin-top:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+h2{font-size:1.1rem;margin-bottom:8px}
+h3{font-size:.98rem;margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.datebar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.datebar .title{font-weight:700;font-size:1.15rem}
+.datebar .title small{display:block;font-weight:500;color:var(--muted);font-size:.82rem}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;font-weight:600}
+.iconbtn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.iconbtn.danger{color:var(--danger)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;border:1.5px solid var(--c,var(--line));background:transparent;border-radius:12px;padding:9px 12px;font-weight:600;font-size:.93rem;transition:transform .08s}
+.chip:active{transform:scale(.96)}
+.chip small{font-weight:500;color:var(--muted);margin-left:4px}
+.chip .x{margin-left:8px;color:var(--danger);font-weight:700}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.stat{border-left:5px solid var(--c);background:var(--bg);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:1.05rem}
+.stat span{font-size:.8rem;color:var(--muted)}
+ul.list{list-style:none;padding:0}
+ul.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+ul.list .t{color:var(--muted);font-size:.82rem;min-width:44px}
+ul.list .n{flex:1}
+ul.list .n small{display:block;color:var(--muted)}
+ul.list button{border:0;background:transparent;color:var(--danger);font-weight:700;padding:6px 8px;border-radius:8px}
+.empty{color:var(--muted);padding:10px 0}
+form.custom{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form.custom label{display:flex;flex-direction:column;font-size:.82rem;color:var(--muted);gap:3px}
+form.custom .full{grid-column:1/-1}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.check{flex-direction:row!important;align-items:center;gap:8px!important;font-size:.9rem!important;color:var(--ink)!important}
+.check input{width:auto}
+.archive-item{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px}
+.archive-item .top{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.archive-item .top span{color:var(--muted);font-weight:500;font-size:.85rem}
+.archive-item .tags{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.78rem;border:1px solid var(--c);border-radius:999px;padding:2px 8px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.88rem}
+th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:.8rem;color:var(--muted);font-weight:600}
+tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+td.link{color:var(--brand);font-weight:600;cursor:pointer;text-decoration:underline}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:6px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:.72rem;color:var(--muted)}
+.bar i{display:block;width:100%;border-radius:6px 6px 0 0;background:var(--c);min-height:2px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%}
+.toast.show{opacity:1}
+.note{font-size:.8rem;color:var(--muted);margin-top:10px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gündəlik</h1>
+    <p>Nə yedin, nə içdin, nə qədər idman etdin – hamısı bir yerdə.</p>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-day" aria-selected="true">Gün</button>
+    <button role="tab" id="tab-week" aria-selected="false">Həftə</button>
+    <button role="tab" id="tab-archive" aria-selected="false">Arxiv</button>
+  </nav>
+
+  <!-- GÜN -->
+  <main>
+  <section id="view-day">
+    <div class="card">
+      <div class="datebar">
+        <button class="iconbtn" id="prevDay" aria-label="Əvvəlki gün">‹</button>
+        <div class="title" id="dayTitle"></div>
+        <button class="iconbtn" id="nextDay" aria-label="Sonrakı gün">›</button>
+      </div>
+      <div class="datebar" style="margin-top:10px">
+        <input type="date" id="dayPicker" style="max-width:190px" aria-label="Tarix seç">
+        <button class="iconbtn" id="goToday">Bu gün</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Günün yekunu</h2>
+      <div class="summary" id="daySummary"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h2>Əlavə et</h2>
+      <div id="presets"></div>
+      <h3>Öz seçimini yarat</h3>
+      <form class="custom" id="customForm">
+        <label class="full">Ad
+          <input id="cName" required maxlength="40" placeholder="məs. Ayran, Üzgüçülük, Plov">
+        </label>
+        <label>Bölmə
+          <select id="cCat"></select>
+        </label>
+        <label>Miqdar
+          <input id="cAmount" type="number" min="0.1" step="any" value="1" required>
+        </label>
+        <label>Vahid
+          <input id="cUnit" list="units" required value="boşqab">
+          <datalist id="units"><option>ml</option><option>L</option><option>stəkan</option><option>fincan</option><option>boşqab</option><option>təkrar</option><option>dəqiqə</option><option>km</option><option>ədəd</option></datalist>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="cNow" checked> Həm də indi qeyd et
+        </label>
+        <button class="iconbtn primary full" type="submit">Seçimi yadda saxla</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="datebar"><h2 style="margin:0">Bu günün qeydləri</h2>
+        <button class="iconbtn danger" id="clearDay">Bütün günü sil</button></div>
+      <ul class="list" id="entryList"></ul>
+    </div>
+  </section>
+
+  <!-- HƏFTƏ -->
+  <section id="view-week" class="hidden">
+    <div class="card">
+      <div class="datebar">
+        <button class="iconbtn" id="prevWeek" aria-label="Əvvəlki həftə">‹</button>
+        <div class="title" id="weekTitle"></div>
+        <button class="iconbtn" id="nextWeek" aria-label="Sonrakı həftə">›</button>
+      </div>
+      <div class="datebar" style="margin-top:10px"><span></span><button class="iconbtn" id="thisWeek">Bu həftə</button></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Həftənin yekunu</h2>
+      <div class="summary" id="weekSummary"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Gündə içilən su</h2>
+      <div class="bars" id="waterBars"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Gündə idman</h2>
+      <div class="bars" id="sportBars"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Gün-gün cədvəl</h2>
+      <div class="tablewrap"><table id="weekTable"></table></div>
+      <p class="note">Gün adına toxunsan, o günün siyahısı açılır.</p>
+    </div>
+  </section>
+
+  <!-- ARXİV -->
+  <section id="view-archive" class="hidden">
+    <div class="card"><h2>Arxiv</h2>
+      <p class="note" style="margin:0">Qeyd olan hər gün burada saxlanılır. Sən silməyincə heç vaxt itmir.</p></div>
+    <div id="archiveList" style="margin-top:12px"></div>
+    <div class="card" style="margin-top:12px">
+      <h2>Ehtiyat nüsxə</h2>
+      <div class="chips">
+        <button class="iconbtn" id="exportBtn">Yüklə (JSON)</button>
+        <button class="iconbtn" id="importBtn">Fayldan bərpa et</button>
+        <input type="file" id="importFile" accept="application/json" class="hidden">
+      </div>
+      <p class="note" id="storageNote"></p>
+    </div>
+  </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ---------- Bölmələr ---------- */
+const CATS = {
+  su:     {name:'Su',          color:'var(--su)'},
+  cay:    {name:'Çay',         color:'var(--cay)'},
+  qazli:  {name:'Qazlı içki',  color:'var(--qazli)'},
+  kofe:   {name:'Kofe',        color:'var(--kofe)'},
+  yemek:  {name:'Yemək',       color:'var(--yemek)'},
+  idman:  {name:'İdman',       color:'var(--idman)'}
+};
+const DEFAULT_PRESETS = [
+  {id:'d1', cat:'su',    name:'Su',          label:'500 ml',          amount:500,  unit:'ml'},
+  {id:'d2', cat:'su',    name:'Su',          label:'1 L',             amount:1000, unit:'ml'},
+  {id:'d3', cat:'cay',   name:'Çay',         label:'1 stəkan (250 ml)', amount:1,  unit:'stəkan'},
+  {id:'d4', cat:'qazli', name:'Qazlı içki',  label:'500 ml',          amount:500,  unit:'ml'},
+  {id:'d5', cat:'kofe',  name:'Americano',   label:'1 fincan',        amount:1,    unit:'fincan'},
+  {id:'d6', cat:'kofe',  name:'Espresso',    label:'1 fincan',        amount:1,    unit:'fincan'},
+  {id:'d7', cat:'kofe',  name:'Latte',       label:'1 fincan',        amount:1,    unit:'fincan'},
+  {id:'d8', cat:'kofe',  name:'Cappuccino',  label:'1 fincan',        amount:1,    unit:'fincan'},
+  ...['Plov','Şorba','Dolma','Makaron','Kartof','Salat','Omlet','Kabab'].map((n,i)=>(
+    {id:'y'+i, cat:'yemek', name:n, label:'1 boşqab', amount:1, unit:'boşqab'})),
+  {id:'s1', cat:'idman', name:'Jim',    label:'5 təkrar', amount:5, unit:'təkrar'},
+  {id:'s2', cat:'idman', name:'Turnik', label:'5 təkrar', amount:5, unit:'təkrar'}
+];
+
+/* ---------- Yaddaş (qalıcı) ---------- */
+const KEY = 'gundelik-data-v1';
+let db = {entries:[], customPresets:[]};
+let storageMode = 'yaddaş (müvəqqəti)';
+
+const store = {
+  async load(){
+    if (window.storage && typeof window.storage.get === 'function'){
+      try{ const r = await window.storage.get(KEY); storageMode='Claude qalıcı yaddaşı'; return r ? JSON.parse(r.value) : null; }
+      catch(e){ storageMode='Claude qalıcı yaddaşı'; return null; }
+    }
+    try{ const v = localStorage.getItem(KEY); storageMode='brauzer yaddaşı (localStorage)'; return v ? JSON.parse(v) : null; }
+    catch(e){ return null; }
+  },
+  async save(){
+    const s = JSON.stringify(db);
+    if (window.storage && typeof window.storage.set === 'function'){
+      try{ await window.storage.set(KEY, s); return; }catch(e){ console.error(e); }
+    }
+    try{ localStorage.setItem(KEY, s); }catch(e){ console.error(e); }
+  }
+};
+
+/* ---------- Köməkçilər ---------- */
+const $ = id => document.getElementById(id);
+const MONTHS = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avqust','sentyabr','oktyabr','noyabr','dekabr'];
+const WEEKDAYS = ['Bazar','Bazar ertəsi','Çərşənbə axşamı','Çərşənbə','Cümə axşamı','Cümə','Şənbə'];
+const WD_SHORT = ['B.e.','Ç.a.','Çər.','C.a.','Cüm.','Şən.','Baz.'];
+const pad = n => String(n).padStart(2,'0');
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+const todayKey = () => dkey(new Date());
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function longDate(k){ const d=parseKey(k); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; }
+function weekdayName(k){ return WEEKDAYS[parseKey(k).getDay()]; }
+function addDays(k,n){ const d=parseKey(k); d.setDate(d.getDate()+n); return dkey(d); }
+function mondayOf(k){ const d=parseKey(k); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return dkey(d); }
+function fmt(amount, unit){
+  const a = Math.round(amount*100)/100;
+  if (unit==='ml' && a>=1000) return `${Math.round(a/10)/100} L`;
+  return `${a} ${unit}`;
+}
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),1800); }
+
+function entriesOf(k){ return db.entries.filter(e=>e.date===k).sort((a,b)=>a.ts-b.ts); }
+function summarize(list){
+  const out = {}; // cat -> {unit -> sum}
+  for (const e of list){ (out[e.cat] ||= {})[e.unit] = ((out[e.cat]||{})[e.unit]||0) + e.amount; }
+  return out;
+}
+function catText(sum, cat){
+  const u = sum[cat]; if(!u) return '–';
+  return Object.entries(u).map(([unit,a])=>fmt(a,unit)).join(' + ');
+}
+
+/* ---------- Vəziyyət ---------- */
+let viewDate = todayKey();
+let weekStart = mondayOf(todayKey());
+let tab = 'day';
+
+/* ---------- Əməliyyatlar ---------- */
+function addEntry(p, date=viewDate){
+  const now = new Date();
+  db.entries.push({id:uid(), date, time:`${pad(now.getHours())}:${pad(now.getMinutes())}`, ts:now.getTime(),
+    cat:p.cat, name:p.name, label:p.label, amount:p.amount, unit:p.unit});
+  store.save(); renderAll(); toast(`${p.name} (${p.label}) əlavə olundu`);
+}
+function removeEntry(id){
+  db.entries = db.entries.filter(e=>e.id!==id); store.save(); renderAll();
+}
+function clearDay(k){
+  if(!entriesOf(k).length) return;
+  if(!confirm(`${longDate(k)} tarixindəki bütün qeydlər silinsin? Bu geri qaytarılmır.`)) return;
+  db.entries = db.entries.filter(e=>e.date!==k); store.save(); renderAll(); toast('Gün silindi');
+}
+function removePreset(id){
+  if(!confirm('Bu seçim silinsin? Əvvəlki qeydlərə toxunulmayacaq.')) return;
+  db.customPresets = db.customPresets.filter(p=>p.id!==id); store.save(); renderAll();
+}
+
+/* ---------- Render ---------- */
+function summaryHTML(sum){
+  return Object.keys(CATS).map(c=>`<div class="stat" style="--c:${CATS[c].color}"><b>${esc(catText(sum,c))}</b><span>${CATS[c].name}</span></div>`).join('');
+}
+
+function renderDay(){
+  const isToday = viewDate===todayKey();
+  $('dayTitle').innerHTML = `${longDate(viewDate)}<small>${weekdayName(viewDate)}${isToday?' · bu gün':''}</small>`;
+  $('dayPicker').value = viewDate;
+  const list = entriesOf(viewDate);
+  $('daySummary').innerHTML = summaryHTML(summarize(list));
+
+  const all = [...DEFAULT_PRESETS, ...db.customPresets.map(p=>({...p, custom:true}))];
+  $('presets').innerHTML = Object.keys(CATS).map(c=>{
+    const ps = all.filter(p=>p.cat===c);
+    return `<h3><span class="dot" style="background:${CATS[c].color}"></span>${CATS[c].name}</h3>
+      <div class="chips">${ps.map(p=>`<button class="chip" style="--c:${CATS[c].color}" data-add="${p.id}">${esc(p.name)}<small>${esc(p.label)}</small>${p.custom?`<span class="x" data-del="${p.id}" role="button" aria-label="Seçimi sil">×</span>`:''}</button>`).join('')}</div>`;
+  }).join('');
+
+  $('entryList').innerHTML = list.length ? list.map(e=>`
+    <li><span class="t">${e.time}</span>
+    <span class="n" style="border-left:4px solid ${CATS[e.cat]?.color||'var(--line)'};padding-left:8px">${esc(e.name)}<small>${esc(e.label)} · ${CATS[e.cat]?.name||''}</small></span>
+    <button data-rm="${e.id}" aria-label="Qeydi sil">Sil</button></li>`).join('')
+    : `<li class="empty">Hələ qeyd yoxdur. Yuxarıdakı düymələrdən birinə toxun.</li>`;
+}
+
+function renderWeek(){
+  const days = Array.from({length:7},(_,i)=>addDays(weekStart,i));
+  $('weekTitle').innerHTML = `${longDate(days[0])} – ${longDate(days[6])}<small style="display:block;font-weight:500;color:var(--muted);font-size:.82rem">${weekStart===mondayOf(todayKey())?'bu həftə':''}</small>`;
+  const all = days.flatMap(entriesOf);
+  $('weekSummary').innerHTML = summaryHTML(summarize(all));
+
+  const bars = (cat, unit, color) => {
+    const vals = days.map(k=>entriesOf(k).filter(e=>e.cat===cat && e.unit===unit).reduce((s,e)=>s+e.amount,0));
+    const max = Math.max(...vals,1);
+    return days.map((k,i)=>`<div class="bar" style="--c:${color}">${vals[i]?fmt(vals[i],unit).replace(' ',''):''}<i style="height:${Math.round(vals[i]/max*90)}%"></i>${WD_SHORT[parseKey(k).getDay()]}</div>`).join('');
+  };
+  $('waterBars').innerHTML = bars('su','ml',CATS.su.color);
+  $('sportBars').innerHTML = bars('idman','təkrar',CATS.idman.color);
+
+  const head = `<tr><th>Gün</th>${Object.keys(CATS).map(c=>`<th>${CATS[c].name}</th>`).join('')}</tr>`;
+  const rows = days.map(k=>{
+    const s = summarize(entriesOf(k));
+    return `<tr><td class="link" data-open="${k}">${WD_SHORT[parseKey(k).getDay()]} ${parseKey(k).getDate()}</td>${Object.keys(CATS).map(c=>`<td>${esc(catText(s,c))}</td>`).join('')}</tr>`;
+  }).join('');
+  const st = summarize(all);
+  const total = `<tr class="total"><td>Cəmi</td>${Object.keys(CATS).map(c=>`<td>${esc(catText(st,c))}</td>`).join('')}</tr>`;
+  $('weekTable').innerHTML = head+rows+total;
+}
+
+function renderArchive(){
+  const keys = [...new Set(db.entries.map(e=>e.date))].sort().reverse();
+  $('archiveList').innerHTML = keys.length ? keys.map(k=>{
+    const list = entriesOf(k), s = summarize(list);
+    const tags = Object.keys(CATS).filter(c=>s[c]).map(c=>`<span class="tag" style="--c:${CATS[c].color}">${CATS[c].name}: ${esc(catText(s,c))}</span>`).join('');
+    return `<button class="archive-item" data-open="${k}"><div class="top">${longDate(k)}<span>${weekdayName(k)} · ${list.length} qeyd</span></div><div class="tags">${tags}</div></button>`;
+  }).join('') : `<div class="card empty">Arxiv boşdur. İlk qeydi əlavə etdikdən sonra gün burada görünəcək.</div>`;
+  $('storageNote').textContent = `Məlumatlar burada saxlanılır: ${storageMode}. Əlavə təhlükəsizlik üçün vaxtaşırı ehtiyat nüsxə yüklə.`;
+}
+
+function renderAll(){ renderDay(); renderWeek(); renderArchive(); }
+
+function setTab(t){
+  tab = t;
+  for (const n of ['day','week','archive']){
+    $('view-'+n).classList.toggle('hidden', n!==t);
+    $('tab-'+n).setAttribute('aria-selected', n===t);
+  }
+  window.scrollTo({top:0});
+}
+function openDay(k){ viewDate=k; renderAll(); setTab('day'); }
+
+/* ---------- Hadisələr ---------- */
+$('tab-day').onclick=()=>setTab('day');
+$('tab-week').onclick=()=>setTab('week');
+$('tab-archive').onclick=()=>setTab('archive');
+$('prevDay').onclick=()=>{viewDate=addDays(viewDate,-1);renderAll();};
+$('nextDay').onclick=()=>{viewDate=addDays(viewDate,1);renderAll();};
+$('goToday').onclick=()=>{viewDate=todayKey();renderAll();};
+$('dayPicker').onchange=e=>{ if(e.target.value){viewDate=e.target.value;renderAll();} };
+$('prevWeek').onclick=()=>{weekStart=addDays(weekStart,-7);renderWeek();};
+$('nextWeek').onclick=()=>{weekStart=addDays(weekStart,7);renderWeek();};
+$('thisWeek').onclick=()=>{weekStart=mondayOf(todayKey());renderWeek();};
+$('clearDay').onclick=()=>clearDay(viewDate);
+
+document.addEventListener('click', e=>{
+  const del = e.target.closest('[data-del]');
+  if(del){ e.stopPropagation(); removePreset(del.dataset.del); return; }
+  const add = e.target.closest('[data-add]');
+  if(add){ const all=[...DEFAULT_PRESETS,...db.customPresets]; const p=all.find(x=>x.id===add.dataset.add); if(p) addEntry(p); return; }
+  const rm = e.target.closest('[data-rm]');
+  if(rm){ removeEntry(rm.dataset.rm); return; }
+  const op = e.target.closest('[data-open]');
+  if(op){ openDay(op.dataset.open); return; }
+});
+
+$('cCat').innerHTML = Object.keys(CATS).map(c=>`<option value="${c}">${CATS[c].name}</option>`).join('');
+$('cCat').onchange = e => {
+  const defs = {su:'ml',cay:'stəkan',qazli:'ml',kofe:'fincan',yemek:'boşqab',idman:'təkrar'};
+  $('cUnit').value = defs[e.target.value];
+};
+$('customForm').onsubmit = e => {
+  e.preventDefault();
+  const name = $('cName').value.trim(), cat=$('cCat').value, amount=parseFloat($('cAmount').value), unit=$('cUnit').value.trim();
+  if(!name||!unit||!(amount>0)) return;
+  const p = {id:'c'+uid(), cat, name, amount, unit, label:`${amount} ${unit}`};
+  db.customPresets.push(p);
+  store.save();
+  if($('cNow').checked) addEntry(p); else { renderAll(); toast('Seçim yadda saxlanıldı'); }
+  $('cName').value='';
+};
+
+$('exportBtn').onclick=()=>{
+  const blob = new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`gundelik-${todayKey()}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!Array.isArray(d.entries)) throw 0;
+    const ids = new Set(db.entries.map(x=>x.id));
+    d.entries.forEach(x=>{ if(!ids.has(x.id)) db.entries.push(x); });
+    const pids = new Set(db.customPresets.map(x=>x.id));
+    (d.customPresets||[]).forEach(x=>{ if(!pids.has(x.id)) db.customPresets.push(x); });
+    await store.save(); renderAll(); toast('Məlumatlar bərpa olundu');
+  }catch(err){ toast('Fayl oxunmadı'); }
+  e.target.value='';
+};
+
+/* ---------- Başlanğıc ---------- */
+(async function init(){
+  const d = await store.load();
+  if(d && Array.isArray(d.entries)) db = {entries:d.entries, customPresets:d.customPresets||[]};
+  renderAll();
+  // Gecə yarısı keçəndə "bu gün" avtomatik yenilənsin; əvvəlki gün arxivdə qalır.
+  let last = todayKey();
+  setInterval(()=>{ const n=todayKey(); if(n!==last){ if(viewDate===last) viewDate=n; if(weekStart===mondayOf(last)) weekStart=mondayOf(n); last=n; renderAll(); } }, 30000);
+})();
+</script>
+</body>
+</html>
