@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İzlədim — şəxsi tamaşa gündəliyim</title>
+<style>
+  :root {
+    --night: #14121f;
+    --night-2: #1d1a2e;
+    --line: #342f4d;
+    --ticket: #f1eef8;
+    --ticket-ink: #1b1830;
+    --ticket-mute: #6b6685;
+    --pink: #ff5c8a;
+    --cyan: #5ce1e6;
+    --text: #ece9f7;
+    --mute: #9b96b8;
+    --star-off: #cfc9e3;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 28px 16px 80px; }
+  h1, h2, .serif { font-family: Georgia, "Times New Roman", serif; }
+  h1 {
+    font-size: clamp(2.2rem, 8vw, 3.6rem);
+    line-height: 1;
+    margin: 0 0 6px;
+    font-style: italic;
+    letter-spacing: -0.02em;
+  }
+  .sub { color: var(--mute); margin: 0 0 22px; max-width: 52ch; }
+  .stats { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 26px; color: var(--mute); font-size: .95rem; }
+  .stats b { color: var(--cyan); font-size: 1.5rem; font-family: Georgia, serif; margin-right: 4px; }
+
+  /* form */
+  .panel {
+    background: var(--night-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .panel h2 { margin: 0 0 14px; font-size: 1.3rem; }
+  label.l { display: block; font-size: .85rem; color: var(--mute); margin: 14px 0 6px; }
+  input[type=text], input[type=number], input[type=date], textarea, select {
+    width: 100%;
+    background: var(--night);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 12px;
+    font: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .types { display: flex; flex-wrap: wrap; gap: 8px; }
+  .types input { position: absolute; opacity: 0; pointer-events: none; }
+  .types label {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 14px;
+    cursor: pointer;
+    font-size: .92rem;
+    color: var(--mute);
+  }
+  .types input:checked + label { background: var(--cyan); color: #06222a; border-color: var(--cyan); font-weight: 600; }
+  .types input:focus-visible + label { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .stars { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+  .stars button {
+    background: none; border: 0; padding: 2px; cursor: pointer;
+    font-size: 1.9rem; line-height: 1; color: var(--line);
+  }
+  .stars button.on { color: var(--pink); }
+  .rate-label { margin-left: 10px; font-family: Georgia, serif; font-size: 1.3rem; color: var(--pink); }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .btn {
+    background: var(--pink); color: #2a0714; border: 0; border-radius: 8px;
+    padding: 11px 20px; font: inherit; font-weight: 700; cursor: pointer;
+  }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .btn.small { padding: 6px 12px; font-size: .85rem; }
+  .btn.danger { background: #ff4d4d; color: #2a0000; }
+  .msg { font-size: .9rem; color: var(--cyan); }
+  .msg.err { color: #ff8a8a; }
+
+  /* toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 34px 0 16px; align-items: center; }
+  .toolbar input[type=text] { flex: 1 1 180px; width: auto; }
+  .toolbar select { width: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip {
+    background: transparent; border: 1px solid var(--line); color: var(--mute);
+    border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .9rem; cursor: pointer;
+  }
+  .chip[aria-pressed=true] { border-color: var(--pink); color: var(--pink); }
+
+  /* ticket */
+  .ticket {
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    background: var(--ticket);
+    color: var(--ticket-ink);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stub {
+    padding: 16px 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    text-align: center;
+    background: var(--ticket-ink);
+    color: var(--ticket);
+    border-right: 2px dashed var(--ticket);
+  }
+  .stub .big { font-family: Georgia, serif; font-size: 2.6rem; line-height: 1; color: var(--pink); }
+  .stub .of { font-size: .75rem; color: var(--mute); }
+  .stub .kind { font-size: .8rem; margin-top: 8px; color: var(--cyan); }
+  .main { padding: 16px 18px; min-width: 0; }
+  .main h3 { margin: 0; font-family: Georgia, serif; font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .meta { color: var(--ticket-mute); font-size: .85rem; margin: 2px 0 8px; }
+  .mini-stars { color: var(--pink); letter-spacing: 1px; font-size: 1rem; }
+  .mini-stars .off { color: var(--star-off); }
+  .review { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .review.none { color: var(--ticket-mute); font-style: italic; }
+  .tactions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; align-items: center; }
+  .ticket .btn.ghost { color: var(--ticket-ink); border-color: #c9c3df; }
+  .confirm { font-size: .9rem; margin-right: 4px; }
+
+  .empty { text-align: center; padding: 40px 16px; color: var(--mute); border: 1px dashed var(--line); border-radius: 12px; }
+  .loading { text-align: center; padding: 40px; color: var(--mute); }
+  .note { font-size: .8rem; color: var(--mute); margin-top: 40px; text-align: center; }
+
+  @media (max-width: 520px) {
+    .ticket { grid-template-columns: 78px 1fr; }
+    .stub .big { font-size: 2rem; }
+    .main { padding: 14px; }
+    .stars button { font-size: 1.55rem; }
+    .row2 { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>İzlədim</h1>
+  <p class="sub">Baxdığın film, serial, anime və animasiyaları əlavə et, 1-dən 10-a qədər qiymətləndir və fikrini yaz. Hər şey silməyincə həmişəlik qalır.</p>
+
+  <div class="stats" id="stats" aria-live="polite"></div>
+
+  <section class="panel" id="formPanel" aria-labelledby="formTitle">
+    <h2 id="formTitle">Yeni əlavə et</h2>
+
+    <label class="l" for="title">Adı</label>
+    <input type="text" id="title" maxlength="150" placeholder="Məsələn: Spirited Away" autocomplete="off">
+
+    <label class="l" id="typeLabel">Növü</label>
+    <div class="types" role="radiogroup" aria-labelledby="typeLabel" id="types"></div>
+
+    <div class="row2">
+      <div>
+        <label class="l" for="year">Buraxılış ili (istəyə görə)</label>
+        <input type="number" id="year" min="1888" max="2100" placeholder="2001">
+      </div>
+      <div>
+        <label class="l" for="date">İzlədiyin tarix</label>
+        <input type="date" id="date">
+      </div>
+    </div>
+
+    <label class="l" id="ratingLabel">Qiymətin</label>
+    <div class="stars" id="stars" role="radiogroup" aria-labelledby="ratingLabel"></div>
+
+    <label class="l" for="review">Fikrin</label>
+    <textarea id="review" maxlength="5000" placeholder="Nə düşündün? Sevdiyin an, bəyənmədiyin yer, kimə tövsiyə edərdin..."></textarea>
+
+    <div class="actions">
+      <button class="btn" id="saveBtn" type="button">Əlavə et</button>
+      <button class="btn ghost" id="cancelBtn" type="button" hidden>Ləğv et</button>
+      <span class="msg" id="formMsg" role="status"></span>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <input type="text" id="search" placeholder="Siyahıda axtar" aria-label="Siyahıda axtar">
+    <select id="sort" aria-label="Sıralama">
+      <option value="new">Ən yeni izlədiklərim</option>
+      <option value="old">Ən köhnə izlədiklərim</option>
+      <option value="high">Ən yüksək qiymət</option>
+      <option value="low">Ən aşağı qiymət</option>
+      <option value="az">Ada görə (A-Z)</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div id="list"><div class="loading">Yüklənir...</div></div>
+
+  <p class="note">Məlumatlar bu hesabda avtomatik saxlanılır və yalnız sən “Sil” düyməsini basanda silinir.</p>
+</div>
+
+<script>
+const TYPES = ["Film", "Serial", "Anime", "Animasiya"];
+const STORE_KEY = "izledim-entries-v1";
+
+let entries = [];
+let loaded = false;
+let editingId = null;
+let rating = 0;
+let filterType = "Hamısı";
+let confirmId = null;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- storage ---------- */
+async function loadEntries() {
+  try {
+    const r = await window.storage.get(STORE_KEY, false);
+    entries = r && r.value ? JSON.parse(r.value) : [];
+  } catch (e) {
+    entries = []; // açar hələ yoxdur: ilk istifadə
+  }
+  loaded = true;
+}
+async function persist() {
+  try {
+    const r = await window.storage.set(STORE_KEY, JSON.stringify(entries), false);
+    if (!r) throw new Error("save failed");
+    return true;
+  } catch (e) {
+    console.error(e);
+    return false;
+  }
+}
+
+/* ---------- form setup ---------- */
+function buildTypes() {
+  $("types").innerHTML = TYPES.map((t, i) =>
+    `<input type="radio" name="type" id="type-${i}" value="${t}" ${i === 0 ? "checked" : ""}>
+     <label for="type-${i}">${t}</label>`).join("");
+}
+function buildStars() {
+  let h = "";
+  for (let i = 1; i <= 10; i++) {
+    h += `<button type="button" role="radio" aria-checked="false" aria-label="${i} ulduz" data-v="${i}">★</button>`;
+  }
+  h += `<span class="rate-label" id="rateLabel"></span>`;
+  $("stars").innerHTML = h;
+  $("stars").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (b) { rating = +b.dataset.v; paintStars(); }
+  });
+}
+function paintStars() {
+  document.querySelectorAll("#stars button").forEach(b => {
+    const on = +b.dataset.v <= rating;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", String(+b.dataset.v === rating));
+  });
+  $("rateLabel").textContent = rating ? rating + "/10" : "";
+}
+function today() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function resetForm() {
+  editingId = null;
+  $("title").value = ""; $("year").value = ""; $("review").value = "";
+  $("date").value = today();
+  document.querySelector('input[name=type][value="Film"]').checked = true;
+  rating = 0; paintStars();
+  $("formTitle").textContent = "Yeni əlavə et";
+  $("saveBtn").textContent = "Əlavə et";
+  $("cancelBtn").hidden = true;
+}
+function setMsg(text, err) {
+  const m = $("formMsg");
+  m.textContent = text; m.className = "msg" + (err ? " err" : "");
+}
+
+/* ---------- actions ---------- */
+async function saveEntry() {
+  const title = $("title").value.trim();
+  if (!title) { setMsg("Adı yaz.", true); $("title").focus(); return; }
+  if (!rating) { setMsg("1-dən 10-a qədər ulduz seç.", true); return; }
+  const type = document.querySelector("input[name=type]:checked").value;
+  const data = {
+    title, type,
+    year: $("year").value ? +$("year").value : null,
+    date: $("date").value || today(),
+    rating,
+    review: $("review").value.trim()
+  };
+  const backup = JSON.parse(JSON.stringify(entries));
+  if (editingId) {
+    const i = entries.findIndex(e => e.id === editingId);
+    if (i > -1) entries[i] = { ...entries[i], ...data, updatedAt: Date.now() };
+  } else {
+    entries.push({ id: "e" + Date.now() + Math.random().toString(36).slice(2, 7), createdAt: Date.now(), ...data });
+  }
+  $("saveBtn").disabled = true;
+  const ok = await persist();
+  $("saveBtn").disabled = false;
+  if (!ok) {
+    entries = backup;
+    setMsg("Yadda saxlamaq alınmadı. Bir az sonra yenidən yoxla.", true);
+    return;
+  }
+  const wasEdit = !!editingId;
+  resetForm();
+  setMsg(wasEdit ? "Dəyişikliklər saxlanıldı." : "Əlavə olundu.");
+  setTimeout(() => setMsg(""), 3000);
+  render();
+}
+function startEdit(id) {
+  const e = entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id; confirmId = null;
+  $("title").value = e.title;
+  $("year").value = e.year || "";
+  $("date").value = e.date || today();
+  $("review").value = e.review || "";
+  const r = document.querySelector(`input[name=type][value="${e.type}"]`);
+  if (r) r.checked = true;
+  rating = e.rating; paintStars();
+  $("formTitle").textContent = "Redaktə et";
+  $("saveBtn").textContent = "Dəyişiklikləri saxla";
+  $("cancelBtn").hidden = false;
+  setMsg("");
+  render();
+  $("formPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("title").focus({ preventScroll: true });
+}
+async function deleteEntry(id) {
+  const backup = entries;
+  entries = entries.filter(e => e.id !== id);
+  confirmId = null;
+  if (editingId === id) resetForm();
+  const ok = await persist();
+  if (!ok) { entries = backup; setMsg("Silmək alınmadı. Yenidən yoxla.", true); }
+  render();
+}
+
+/* ---------- render ---------- */
+function starsText(n) {
+  let s = "";
+  for (let i = 1; i <= 10; i++) s += i <= n ? "★" : `<span class="off">★</span>`;
+  return s;
+}
+function fmtDate(d) {
+  if (!d) return "";
+  const [y, m, day] = d.split("-");
+  const months = ["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
+  return `${+day} ${months[+m - 1]} ${y}`;
+}
+function renderChips() {
+  const all = ["Hamısı", ...TYPES];
+  $("chips").innerHTML = all.map(t => {
+    const n = t === "Hamısı" ? entries.length : entries.filter(e => e.type === t).length;
+    return `<button class="chip" type="button" data-t="${t}" aria-pressed="${filterType === t}">${t} (${n})</button>`;
+  }).join("");
+}
+function renderStats() {
+  if (!entries.length) { $("stats").innerHTML = ""; return; }
+  const avg = entries.reduce((s, e) => s + e.rating, 0) / entries.length;
+  $("stats").innerHTML =
+    `<span><b>${entries.length}</b>izlənilib</span><span><b>${avg.toFixed(1)}</b>orta qiymət</span>`;
+}
+function render() {
+  renderStats();
+  renderChips();
+  const q = $("search").value.trim().toLowerCase();
+  let list = entries.filter(e =>
+    (filterType === "Hamısı" || e.type === filterType) &&
+    (!q || e.title.toLowerCase().includes(q) || (e.review || "").toLowerCase().includes(q)));
+  const s = $("sort").value;
+  const byDate = (a, b) => (b.date || "").localeCompare(a.date || "") || b.createdAt - a.createdAt;
+  list.sort((a, b) =>
+    s === "new" ? byDate(a, b) :
+    s === "old" ? byDate(b, a) :
+    s === "high" ? b.rating - a.rating || byDate(a, b) :
+    s === "low" ? a.rating - b.rating || byDate(a, b) :
+    a.title.localeCompare(b.title, "az"));
+
+  if (!list.length) {
+    $("list").innerHTML = entries.length
+      ? `<div class="empty">Bu filtrə uyğun heç nə tapılmadı.</div>`
+      : `<div class="empty">Siyahın hələ boşdur. Yuxarıdan ilk izlədiyini əlavə et.</div>`;
+    return;
+  }
+  $("list").innerHTML = list.map(e => {
+    const meta = [e.type, e.year, fmtDate(e.date) && "izlənib: " + fmtDate(e.date)].filter(Boolean).join(" · ");
+    const actions = confirmId === e.id
+      ? `<span class="confirm">Həmişəlik silinsin?</span>
+         <button class="btn small danger" data-act="del-yes" data-id="${e.id}" type="button">Bəli, sil</button>
+         <button class="btn small ghost" data-act="del-no" data-id="${e.id}" type="button">Xeyr</button>`
+      : `<button class="btn small ghost" data-act="edit" data-id="${e.id}" type="button">Redaktə et</button>
+         <button class="btn small ghost" data-act="del" data-id="${e.id}" type="button">Sil</button>`;
+    return `<article class="ticket">
+      <div class="stub"><div class="big">${e.rating}</div><div class="of">/ 10</div><div class="kind">${esc(e.type)}</div></div>
+      <div class="main">
+        <h3>${esc(e.title)}</h3>
+        <div class="meta">${esc(meta)}</div>
+        <div class="mini-stars" aria-label="${e.rating} ulduz 10-dan">${starsText(e.rating)}</div>
+        ${e.review ? `<p class="review">${esc(e.review)}</p>` : `<p class="review none">Fikir yazılmayıb.</p>`}
+        <div class="tactions">${actions}</div>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+/* ---------- events ---------- */
+$("saveBtn").addEventListener("click", saveEntry);
+$("cancelBtn").addEventListener("click", () => { resetForm(); setMsg(""); });
+$("search").addEventListener("input", render);
+$("sort").addEventListener("change", render);
+$("chips").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-t]");
+  if (b) { filterType = b.dataset.t; render(); }
+});
+$("list").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]");
+  if (!b) return;
+  const id = b.dataset.id;
+  if (b.dataset.act === "edit") startEdit(id);
+  else if (b.dataset.act === "del") { confirmId = id; render(); }
+  else if (b.dataset.act === "del-no") { confirmId = null; render(); }
+  else if (b.dataset.act === "del-yes") deleteEntry(id);
+});
+
+/* ---------- init ---------- */
+(async function init() {
+  buildTypes(); buildStars(); resetForm();
+  await loadEntries();
+  render();
+})();
+</script>
+</body>
+</html>
