@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3347FF">
+<title>Seyr arxivi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F7; --surface:#FFFFFF; --ink:#101828; --muted:#5B6577; --line:#D9DEE7;
+  --accent:#3347FF; --accent-ink:#FFFFFF; --star:#F2A900; --star-off:#D3D9E4; --danger:#C62828;
+  --t-film:#3347FF; --t-serial:#0E9F8E; --t-anime:#D6336C; --t-animasiya:#D17A00;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0E1320; --surface:#161C2D; --ink:#EAEEF7; --muted:#9AA5BA; --line:#263049;
+    --accent:#7C8BFF; --accent-ink:#0E1320; --star:#FFC53D; --star-off:#33405E; --danger:#FF7A7A;
+    --t-film:#7C8BFF; --t-serial:#3DD6C2; --t-anime:#FF6FA3; --t-animasiya:#FFB547;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:28px 18px 80px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:26px}
+h1{font:800 clamp(2.6rem,9vw,4.6rem)/.92 var(--display);letter-spacing:-.04em;margin:0}
+.stats{display:flex;gap:22px}
+.stat b{display:block;font:700 1.9rem/1 var(--display);letter-spacing:-.02em}
+.stat span{font-size:.82rem;color:var(--muted)}
+
+.btn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--surface);
+  padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:5px 11px;font-size:.88rem;border-radius:8px}
+
+/* toolbar */
+.bar{display:grid;grid-template-columns:1fr auto auto;gap:10px;margin-bottom:10px}
+.bar input[type=search],.bar select{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.bar .btn.primary{grid-column:1/-1}
+@media(min-width:720px){.bar{grid-template-columns:1fr auto auto auto}.bar .btn.primary{grid-column:auto}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:5px 14px;cursor:pointer;font-size:.9rem;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* list */
+.list{display:grid;gap:12px;padding:0;margin:0;list-style:none}
+.item{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;background:var(--surface);border:1px solid var(--line);
+  border-left:6px solid var(--tc,var(--line));border-radius:6px 14px 14px 6px;padding:16px 18px}
+.item[data-type=film]{--tc:var(--t-film)} .item[data-type=serial]{--tc:var(--t-serial)}
+.item[data-type=anime]{--tc:var(--t-anime)} .item[data-type=animasiya]{--tc:var(--t-animasiya)}
+.score{grid-row:span 2;text-align:center;min-width:62px}
+.score b{display:block;font:800 3rem/.9 var(--display);letter-spacing:-.05em}
+.score small{font-size:.8rem;color:var(--muted)}
+.stars{display:flex;justify-content:center;gap:1px;font-size:.62rem;margin-top:6px;color:var(--star-off);letter-spacing:0}
+.stars i{font-style:normal}.stars i.on{color:var(--star)}
+.head h2{font:700 1.3rem/1.2 var(--display);margin:0;letter-spacing:-.01em;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:.9rem;margin-top:3px}
+.meta .type{color:var(--tc);font-weight:600}
+.body{grid-column:2}
+.txt{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.item.open .txt{-webkit-line-clamp:unset;display:block}
+.txt.note{color:var(--muted);font-size:.92rem}
+.txt .lbl{font-weight:600;color:var(--ink)}
+.acts{display:flex;gap:8px;margin-top:12px}
+@media(max-width:520px){.item{grid-template-columns:1fr}.score{grid-row:auto;text-align:left;display:flex;align-items:baseline;gap:10px}
+  .score b{font-size:2.4rem}.stars{margin:0 0 0 4px}.body{grid-column:1}}
+
+.empty{text-align:center;padding:48px 18px;border:2px dashed var(--line);border-radius:14px;color:var(--muted)}
+.empty p{margin:0 0 14px}
+
+/* dialog */
+dialog{border:none;border-radius:16px;padding:0;width:min(560px,94vw);max-height:92vh;background:var(--surface);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,12,24,.6)}
+form.f{padding:22px;display:grid;gap:14px}
+form.f h2{font:700 1.5rem/1.1 var(--display);margin:0 0 2px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.fld,fieldset.fld{display:grid;gap:5px;font-weight:600;font-size:.92rem;border:0;padding:0;margin:0;min-width:0}
+.fld input,.fld select,.fld textarea{font-weight:400;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.fld textarea{min-height:92px;resize:vertical}
+.rate{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.rate input{position:absolute;opacity:0;pointer-events:none}
+.rate label{font-size:1.9rem;line-height:1;cursor:pointer;color:var(--star-off);padding:1px}
+.rate label.on{color:var(--star)}
+.rate input:focus-visible+label{outline:3px solid var(--accent);border-radius:4px}
+.rate output{margin-left:10px;font:700 1.3rem var(--display)}
+.err{color:var(--danger);font-size:.88rem;min-height:1.2em;margin:0}
+.fbtns{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+
+/* footer */
+.foot{margin-top:38px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;color:var(--muted);font-size:.88rem}
+.foot .sp{flex:1}
+.banner{background:#FFF1D6;color:#5A3B00;border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:.92rem}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;font-size:.92rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Seyr<br>arxivi</h1>
+    <div class="stats" aria-live="polite">
+      <div class="stat"><b id="sCount">0</b><span>əsər</span></div>
+      <div class="stat"><b id="sAvg">–</b><span>orta qiymət</span></div>
+    </div>
+  </header>
+
+  <div id="banner"></div>
+
+  <div class="bar">
+    <input type="search" id="q" placeholder="Ad və ya fikirlərdə axtar" aria-label="Axtar">
+    <select id="sort" aria-label="Sırala">
+      <option value="watched-desc">Son izlənən</option>
+      <option value="watched-asc">İlk izlənən</option>
+      <option value="rating-desc">Qiymət: yüksəkdən aşağıya</option>
+      <option value="rating-asc">Qiymət: aşağıdan yuxarıya</option>
+      <option value="title-asc">Ad: A–Z</option>
+      <option value="year-desc">Çıxış ili: yenidən köhnəyə</option>
+    </select>
+    <select id="minRate" aria-label="Minimum qiymət">
+      <option value="0">Bütün qiymətlər</option>
+    </select>
+    <button class="btn primary" id="addBtn" type="button">+ Yeni əsər əlavə et</button>
+  </div>
+
+  <div class="chips" id="chips" role="group" aria-label="Növə görə süz"></div>
+
+  <ul class="list" id="list"></ul>
+
+  <footer class="foot">
+    <span id="backupInfo"></span>
+    <span class="sp"></span>
+    <button class="btn small" id="exportBtn" type="button">Ehtiyat nüsxə yüklə</button>
+    <button class="btn small" id="importBtn" type="button">Ehtiyat nüsxəni bərpa et</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form class="f" id="form" method="dialog" novalidate>
+    <h2 id="dlgTitle">Yeni əsər</h2>
+    <label class="fld">Ad
+      <input name="title" required maxlength="200" autocomplete="off">
+    </label>
+    <div class="row2">
+      <label class="fld">Növ
+        <select name="type" required>
+          <option value="film">Film</option>
+          <option value="serial">Serial</option>
+          <option value="anime">Anime</option>
+          <option value="animasiya">Animasiya</option>
+        </select>
+      </label>
+      <label class="fld">Çıxış ili
+        <input name="year" type="number" inputmode="numeric" min="1888" max="2100" placeholder="məs. 2014">
+      </label>
+    </div>
+    <label class="fld">İzləmə tarixi
+      <input name="watched" type="date" required>
+    </label>
+    <fieldset class="fld">
+      <legend style="font-weight:600;font-size:.92rem;margin-bottom:5px">Qiymətin (1–10)</legend>
+      <div class="rate" id="rate"></div>
+    </fieldset>
+    <label class="fld">Fikirlərim
+      <textarea name="review" placeholder="Bu barədə nə düşünürsən?"></textarea>
+    </label>
+    <label class="fld">Qeydlər
+      <textarea name="notes" placeholder="Harada izlədin, hansı fəsil/epizoda qədər, xatırlatma və s."></textarea>
+    </label>
+    <p class="err" id="err" role="alert"></p>
+    <div class="fbtns">
+      <button class="btn" type="button" id="cancelBtn">Bağla</button>
+      <button class="btn primary" type="submit" id="saveBtn">Arxivə əlavə et</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Yaddaş ----------
+   Məlumat brauzerin localStorage-ında saxlanır (GitHub Pages-də də işləyir).
+   Hər yazıda iki nüsxə yazılır; yalnız "Sil" düyməsi qeydi silir. */
+const KEY='seyr-arxivi:v1:items', BAK='seyr-arxivi:v1:backup',
+      UIK='seyr-arxivi:v1:ui', DRAFT='seyr-arxivi:v1:draft',
+      LASTEXP='seyr-arxivi:v1:lastExport', CORRUPT='seyr-arxivi:v1:corrupt';
+const hasWS = !!(window.storage && typeof window.storage.get === 'function');
+const backend = hasWS ? {
+  async get(k){
+    try{ const r = await window.storage.get(k, false); return r && r.value != null ? r.value : null; }
+    catch(e){ if(e && e.code === 'read_failed') throw e; return null; }   // açar yoxdur
+  },
+  async set(k,v){ const r = await window.storage.set(k, v, false); if(!r) throw new Error('set failed'); },
+  async del(k){ await window.storage.delete(k, false); }
+} : {
+  async get(k){ return localStorage.getItem(k); },
+  async set(k,v){ localStorage.setItem(k,v); },
+  async del(k){ localStorage.removeItem(k); }
+};
+const cache = {};            // sinxron oxuma üçün; hər yazı dərhal əsl yaddaşa da göndərilir
+const failedReads = new Set();
+let persistent = true;
+const store = {
+  get(k){ return k in cache ? cache[k] : null; },
+  set(k,v){
+    cache[k] = v;
+    if(failedReads.has(k)){ persistent = false; return false; }   // oxuna bilməyən məlumatın üstünə yazma
+    backend.set(k,v).catch(()=>{ persistent = false; renderBanner(); });
+    return true;
+  },
+  del(k){ delete cache[k]; if(!failedReads.has(k)) backend.del(k).catch(()=>{}); }
+};
+async function preload(){
+  for(const k of [KEY,BAK,UIK,DRAFT,LASTEXP,CORRUPT]){
+    try{ const v = await backend.get(k); if(v != null) cache[k] = v; }
+    catch(e){ failedReads.add(k); persistent = false; }
+  }
+}
+
+const TYPES = {film:'Film', serial:'Serial', anime:'Anime', animasiya:'Animasiya'};
+let items = [];
+let ui = {q:'', sort:'watched-desc', type:'all', minRate:0};
+let editingId = null;
+
+function parseList(raw){
+  if(!raw) return null;
+  try{ const a = JSON.parse(raw); return Array.isArray(a) ? a : null; }catch(e){ return null; }
+}
+function load(){
+  const raw = store.get(KEY);
+  let list = parseList(raw);
+  if(list === null && raw){            // əsas nüsxə zədələnib: ehtiyat nüsxədən qaytar
+    store.set(CORRUPT, raw);
+    list = parseList(store.get(BAK));
+  }
+  if(list === null) list = parseList(store.get(BAK)) || [];
+  items = list.filter(x => x && typeof x.title === 'string');
+  try{ ui = Object.assign(ui, JSON.parse(store.get(UIK) || '{}')); }catch(e){}
+}
+function save(){
+  const json = JSON.stringify(items);
+  store.set(KEY, json);
+  store.set(BAK, json);
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  renderBanner();
+}
+const saveUI = () => store.set(UIK, JSON.stringify(ui));
+
+/* ---------- Köməkçilər ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, props={}, ...kids){
+  const e = document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){
+    if(k==='class') e.className=v;
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if(v!==false && v!=null) e.setAttribute(k, v===true?'':v);
+  }
+  for(const kid of kids.flat()){
+    if(kid==null||kid===false) continue;
+    e.append(kid.nodeType ? kid : document.createTextNode(kid));
+  }
+  return e;
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function fmtDate(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); if(!m) return s||'';
+  return new Date(+m[1], +m[2]-1, +m[3]).toLocaleDateString('az-AZ',{day:'numeric',month:'long',year:'numeric'});
+}
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* ---------- Siyahı ---------- */
+function visible(){
+  const q = ui.q.trim().toLowerCase();
+  let list = items.filter(it =>
+    (ui.type==='all' || it.type===ui.type) &&
+    it.rating >= ui.minRate &&
+    (!q || [it.title,it.review,it.notes].some(s => (s||'').toLowerCase().includes(q))));
+  const [k,dir] = ui.sort.split('-'); const m = dir==='asc'?1:-1;
+  list.sort((a,b)=>{
+    let r;
+    if(k==='title') r = a.title.localeCompare(b.title,'az');
+    else if(k==='watched') r = (a.watched||'').localeCompare(b.watched||'') || (a.created-b.created);
+    else r = ((a[k]||0)-(b[k]||0)) || (a.created-b.created);
+    return r*m;
+  });
+  return list;
+}
+function starRow(n){
+  return h('div',{class:'stars','aria-hidden':'true'}, Array.from({length:10},(_,i)=>h('i',{class:i<n?'on':''},'★')));
+}
+function card(it){
+  const el = h('li',{class:'item','data-type':it.type},
+    h('div',{class:'score'}, h('b',{},String(it.rating)), h('small',{},'/ 10'), starRow(it.rating)),
+    h('div',{class:'head'},
+      h('h2',{},it.title),
+      h('div',{class:'meta'},
+        h('span',{class:'type'},TYPES[it.type]||it.type),
+        it.year ? h('span',{},`Çıxış: ${it.year}`) : null,
+        h('span',{},`İzlənib: ${fmtDate(it.watched)}`))),
+    h('div',{class:'body'},
+      it.review ? h('p',{class:'txt',title:'Hamısını göstər/gizlət'},h('span',{class:'lbl'},'Fikrim: '),it.review) : null,
+      it.notes ? h('p',{class:'txt note',title:'Hamısını göstər/gizlət'},h('span',{class:'lbl'},'Qeyd: '),it.notes) : null,
+      h('div',{class:'acts'},
+        h('button',{class:'btn small',type:'button',onclick:()=>openForm(it.id)},'Redaktə et'),
+        h('button',{class:'btn small danger',type:'button',onclick:()=>removeItem(it.id)},'Sil'))));
+  el.querySelectorAll('.txt').forEach(p=>p.addEventListener('click',()=>el.classList.toggle('open')));
+  return el;
+}
+function render(){
+  const list = visible(), ul = $('#list');
+  ul.replaceChildren();
+  if(!items.length){
+    ul.append(h('li',{class:'empty'}, h('p',{},'Arxiv hələ boşdur. İzlədiyin ilk əsəri əlavə et.'),
+      h('button',{class:'btn primary',type:'button',onclick:()=>openForm()},'+ Yeni əsər əlavə et')));
+  } else if(!list.length){
+    ul.append(h('li',{class:'empty'}, h('p',{},'Bu süzgəcə uyğun heç nə tapılmadı.')));
+  } else list.forEach(it=>ul.append(card(it)));
+
+  $('#sCount').textContent = items.length;
+  $('#sAvg').textContent = items.length ? (items.reduce((s,i)=>s+i.rating,0)/items.length).toFixed(1) : '–';
+
+  const counts = {all:items.length}; items.forEach(i=>counts[i.type]=(counts[i.type]||0)+1);
+  const chips = $('#chips'); chips.replaceChildren();
+  [['all','Hamısı'],...Object.entries(TYPES)].forEach(([k,label])=>{
+    chips.append(h('button',{class:'chip',type:'button','aria-pressed':String(ui.type===k),
+      onclick:()=>{ui.type=k;saveUI();render();}}, `${label} ${counts[k]||0}`));
+  });
+}
+function renderBanner(){
+  const b=$('#banner'); b.replaceChildren();
+  if(failedReads.size) b.append(h('div',{class:'banner',role:'alert'},
+    'Saxlanmış məlumatı oxumaq mümkün olmadı. Mövcud qeydlərin üstünə yazılmaması üçün saxlama dayandırıldı. Səhifəni yenilə.'));
+  else if(!persistent) b.append(h('div',{class:'banner',role:'alert'},
+    'Brauzer yaddaşı bu rejimdə əlçatan deyil, ona görə məlumat yalnız bu səhifə açıq olduqca qalır. Saytı adi brauzer pəncərəsində (gizli rejim olmadan) aç.'));
+  const last = store.get(LASTEXP);
+  $('#backupInfo').textContent = last ? `Son ehtiyat nüsxə: ${fmtDate(last)}` : 'Hələ ehtiyat nüsxə yüklənməyib';
+}
+
+/* ---------- Forma ---------- */
+const dlg=$('#dlg'), form=$('#form'), rateBox=$('#rate');
+let rating = 0;
+function buildRate(){
+  const out = h('output',{for:'r1'},'');
+  for(let i=1;i<=10;i++){
+    rateBox.append(
+      h('input',{type:'radio',name:'rating',id:'r'+i,value:i,onchange:()=>setRating(i)}),
+      h('label',{for:'r'+i,title:i+' ulduz','aria-label':i+' ulduz',onmouseenter:()=>paint(i),onmouseleave:()=>paint(rating)},'★'));
+  }
+  rateBox.append(out);
+}
+function paint(n){
+  rateBox.querySelectorAll('label').forEach((l,i)=>l.classList.toggle('on',i<n));
+}
+function setRating(n){
+  rating = n; paint(n);
+  rateBox.querySelector('output').textContent = n ? `${n}/10` : '';
+  const r = $('#r'+n); if(r) r.checked = true;
+  if(!editingId) saveDraft();
+}
+function formData(){
+  const f = new FormData(form);
+  return { title:(f.get('title')||'').trim(), type:f.get('type'), year:f.get('year')?+f.get('year'):null,
+    watched:f.get('watched'), rating, review:(f.get('review')||'').trim(), notes:(f.get('notes')||'').trim() };
+}
+function fill(d){
+  form.title.value=d.title||''; form.type.value=d.type||'film'; form.year.value=d.year||'';
+  form.watched.value=d.watched||today(); form.review.value=d.review||''; form.notes.value=d.notes||'';
+  rateBox.querySelectorAll('input').forEach(r=>r.checked=false);
+  setRatingSilently(d.rating||0);
+}
+function setRatingSilently(n){
+  rating=n; paint(n);
+  rateBox.querySelector('output').textContent = n ? `${n}/10` : '';
+  const r=$('#r'+n); if(r) r.checked=true;
+}
+function saveDraft(){ store.set(DRAFT, JSON.stringify(formData())); }
+function openForm(id){
+  editingId = id || null;
+  $('#err').textContent='';
+  if(editingId){
+    const it = items.find(x=>x.id===editingId);
+    $('#dlgTitle').textContent='Əsəri redaktə et'; $('#saveBtn').textContent='Dəyişiklikləri saxla';
+    fill(it);
+  } else {
+    $('#dlgTitle').textContent='Yeni əsər'; $('#saveBtn').textContent='Arxivə əlavə et';
+    let d={}; try{ d=JSON.parse(store.get(DRAFT)||'{}'); }catch(e){}
+    fill(d);
+  }
+  dlg.showModal();
+  form.title.focus();
+}
+form.addEventListener('input',()=>{ if(!editingId) saveDraft(); });
+$('#cancelBtn').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{ if(e.target===dlg) dlg.close(); });
+
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const d = formData(), err = $('#err');
+  if(!d.title){ err.textContent='Əsərin adını yaz.'; form.title.focus(); return; }
+  if(!d.watched){ err.textContent='İzləmə tarixini seç.'; form.watched.focus(); return; }
+  if(!d.rating){ err.textContent='1-dən 10-a qədər qiymət ver.'; return; }
+  if(d.year && (d.year<1888 || d.year>2100)){ err.textContent='Çıxış ili 1888 ilə 2100 arasında olmalıdır.'; form.year.focus(); return; }
+  const now = Date.now();
+  if(editingId){
+    const it = items.find(x=>x.id===editingId); Object.assign(it,d,{updated:now});
+    toast('Dəyişikliklər saxlanıldı');
+  } else {
+    items.push(Object.assign({id:uid(),created:now,updated:now},d));
+    store.del(DRAFT);
+    toast('Arxivə əlavə edildi');
+  }
+  save(); render(); dlg.close();
+});
+
+function removeItem(id){
+  const it = items.find(x=>x.id===id); if(!it) return;
+  if(!confirm(`"${it.title}" arxivdən həmişəlik silinsin?`)) return;
+  items = items.filter(x=>x.id!==id);
+  save(); render(); toast('Silindi');
+}
+
+/* ---------- Ehtiyat nüsxə ---------- */
+$('#exportBtn').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify({app:'seyr-arxivi',version:1,exported:new Date().toISOString(),items},null,2)],{type:'application/json'});
+  const a = h('a',{href:URL.createObjectURL(blob),download:`seyr-arxivi-${today()}.json`});
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  store.set(LASTEXP, today()); renderBanner(); toast('Ehtiyat nüsxə yükləndi');
+});
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',async e=>{
+  const file = e.target.files[0]; e.target.value=''; if(!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    const arr = Array.isArray(data) ? data : data.items;
+    if(!Array.isArray(arr)) throw new Error();
+    let added=0, updated=0;
+    for(const x of arr){
+      if(!x || typeof x.title!=='string' || !(x.rating>=1 && x.rating<=10)) continue;
+      const rec = { id:x.id||uid(), title:x.title, type:TYPES[x.type]?x.type:'film', year:x.year||null,
+        watched:x.watched||today(), rating:Math.round(x.rating), review:x.review||'', notes:x.notes||'',
+        created:x.created||Date.now(), updated:x.updated||x.created||Date.now() };
+      const ex = items.find(i=>i.id===rec.id);
+      if(!ex){ items.push(rec); added++; }
+      else if(rec.updated>ex.updated){ Object.assign(ex,rec); updated++; }
+    }
+    save(); render(); toast(`Bərpa olundu: ${added} yeni, ${updated} yenilənən`);
+  }catch(err){ toast('Fayl oxunmadı: düzgün ehtiyat nüsxə seç'); }
+});
+
+/* ---------- Süzgəclər ---------- */
+for(let i=1;i<=10;i++) $('#minRate').append(h('option',{value:i},`${i}★ və yuxarı`));
+$('#q').addEventListener('input',e=>{ui.q=e.target.value;saveUI();render();});
+$('#sort').addEventListener('change',e=>{ui.sort=e.target.value;saveUI();render();});
+$('#minRate').addEventListener('change',e=>{ui.minRate=+e.target.value;saveUI();render();});
+$('#addBtn').addEventListener('click',()=>openForm());
+
+/* ---------- Başlanğıc ---------- */
+buildRate();
+preload().then(()=>{
+  load();
+  $('#q').value=ui.q; $('#sort').value=ui.sort; $('#minRate').value=ui.minRate;
+  render(); renderBanner();
+});
+})();
+</script>
+</body>
+</html>
