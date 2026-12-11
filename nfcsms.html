@@ -30,6 +30,10 @@ textarea{min-height:130px;resize:vertical}
 small{color:var(--muted)}
 #note{margin-top:14px;color:var(--ink);min-height:24px}
 #note.err{color:var(--err)}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;overflow-wrap:anywhere}
+.row div{display:flex;gap:8px}
+.row button{padding:9px;font-size:15px}
+select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:17px system-ui}
 </style>
 </head>
 <body>
@@ -44,6 +48,9 @@ small{color:var(--muted)}
   <div class="card"><span>NFC kart</span><span>25 rəqəmli kod</span></div>
   <button id="go">Başla</button>
   <button class="alt" id="demo">Sınaq kartı ilə daxil ol</button>
+  <label for="manual">Kodu əl ilə daxil edin (sınaq üçün)</label>
+  <input id="manual" inputmode="numeric" maxlength="25" autocomplete="off">
+  <button class="alt" id="enter">Daxil ol</button>
 </section>
 
 <section id="send" hidden>
@@ -56,6 +63,21 @@ small{color:var(--muted)}
   <button class="alt" id="out">Çıxış</button>
 </section>
 
+<section id="admin" hidden>
+  <h1>Admin panel</h1>
+  <h2 id="formTitle">Yeni hesab</h2>
+  <label for="fName">Ad və soyad</label><input id="fName">
+  <label for="fCode">25 rəqəmli kart kodu</label><input id="fCode" inputmode="numeric" maxlength="25" autocomplete="off">
+  <label for="fRole">Rol</label><select id="fRole"><option value="user">İstifadəçi</option><option value="admin">Admin</option></select>
+  <label for="fBal">Balans (AZN)</label><input id="fBal" type="number" min="0" step="0.01">
+  <button id="save">Əlavə et</button>
+  <button class="alt" id="cancel" hidden>Ləğv et</button>
+  <h2>Hesablar</h2>
+  <input id="search" placeholder="Ad və ya koda görə axtar" aria-label="Axtarış">
+  <div id="list"></div>
+  <button class="alt" id="adminOut">Çıxış</button>
+</section>
+
 <p id="note" role="status"></p>
 <p><small>Sınaq rejimi: real SMS göndərilmir və real pul çəkilmir.</small></p>
 </main>
@@ -63,17 +85,33 @@ small{color:var(--muted)}
 const $=id=>document.getElementById(id);
 const PRICE=10; // qəpik, hər 70 simvol üçün
 // Sınaq bazası. Real sistemdə bu məlumat yalnız serverdə saxlanmalıdır.
-const users={"1234567890123456789012345":{name:"Aysel Məmmədova",balance:500}};
-let user=null,abort=null;
+let users={
+  "1234567890123456789012345":{name:"Aysel Məmmədova",balance:500,role:"user"},
+  "8273637738288282861309245":{name:"Baş Admin",balance:0,role:"admin"}
+};
+let user=null,abort=null,editing=null,canSave=true;
+const ready=(async()=>{
+  if(!window.storage)return;
+  try{users=JSON.parse((await window.storage.get("accounts",false)).value);}
+  catch(e){if(e.code==="read_failed"){canSave=false;note("Saxlanmış hesablar oxunmadı. Dəyişikliklər saxlanmayacaq.",true);}}
+})();
+async function persist(){
+  if(!window.storage||!canSave)return false;
+  try{return !!(await window.storage.set("accounts",JSON.stringify(users),false));}catch(e){return false;}
+}
 
 function note(t,err){$("note").textContent=t;$("note").className=err?"err":"";}
 function stopScan(){if(abort)abort.abort();abort=null;$("start").classList.remove("scan");$("go").disabled=false;}
-function login(code){
+async function login(code){
+  await ready;
   const u=users[code];
   if(!u){note("Bu kart qeydiyyatda deyil. Oxunan kod: "+(code||"boş"),true);return;}
   stopScan();user=u;
-  $("start").hidden=true;$("send").hidden=false;$("who").hidden=false;
-  $("name").textContent=u.name;note("");refresh();
+  $("manual").value="";
+  const isAdmin=u.role==="admin";
+  $("start").hidden=true;$("send").hidden=isAdmin;$("admin").hidden=!isAdmin;$("who").hidden=false;
+  $("name").textContent=u.name;note("");
+  if(isAdmin){$("bal").textContent="Admin";resetForm();render();}else refresh();
 }
 const parts=()=>Math.max(1,Math.ceil($("msg").value.length/70));
 const money=q=>(q/100).toFixed(2)+" AZN";
@@ -112,13 +150,69 @@ $("ok").onclick=()=>{
   if(!text)return note("Mesaj yazın.",true);
   if(user.balance<cost)return note("Balans kifayət etmir.",true);
   if(!confirm(phone+" nömrəsinə SMS göndərilsin? "+money(cost)+" çəkiləcək."))return;
-  user.balance-=cost;$("msg").value="";refresh();
+  user.balance-=cost;persist();$("msg").value="";refresh();
   note("Sınaq: mesaj göndərildi, balansdan "+money(cost)+" çıxıldı.");
 };
-$("out").onclick=()=>{
-  user=null;$("phone").value="";$("msg").value="";
-  $("send").hidden=true;$("who").hidden=true;$("start").hidden=false;note("");
+$("out").onclick=$("adminOut").onclick=()=>{
+  user=null;$("phone").value="";$("msg").value="";$("search").value="";$("list").textContent="";resetForm();
+  $("send").hidden=true;$("admin").hidden=true;$("who").hidden=true;$("start").hidden=false;note("");
 };
+$("enter").onclick=()=>login($("manual").value.trim());
+
+function resetForm(){
+  editing=null;
+  $("fName").value="";$("fCode").value="";$("fBal").value="";$("fRole").value="user";
+  $("formTitle").textContent="Yeni hesab";$("save").textContent="Əlavə et";$("cancel").hidden=true;
+}
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e;}
+function render(){
+  const q=$("search").value.trim().toLowerCase();
+  $("list").textContent="";
+  for(const [code,u] of Object.entries(users)){
+    if(q&&!u.name.toLowerCase().includes(q)&&!code.includes(q))continue;
+    const row=el("article","",$("list"));row.className="row";
+    el("strong",u.name,row);
+    el("p",(u.role==="admin"?"Admin":"İstifadəçi")+", balans "+money(u.balance),row);
+    el("p","Kod: "+code,row);
+    const actions=el("div","",row);
+    el("button","Dəyiş",actions).onclick=()=>{
+      editing=code;
+      $("fName").value=u.name;$("fCode").value=code;$("fRole").value=u.role;$("fBal").value=(u.balance/100).toFixed(2);
+      $("formTitle").textContent="Hesabı dəyiş";$("save").textContent="Yadda saxla";$("cancel").hidden=false;
+      $("formTitle").scrollIntoView();
+    };
+    const del=el("button","Sil",actions);del.className="alt";
+    del.onclick=async()=>{
+      if(users[code]===user)return note("Daxil olduğunuz hesabı silə bilməzsiniz.",true);
+      if(!confirm(u.name+" hesabı silinsin?"))return;
+      delete users[code];
+      if(editing===code)resetForm();
+      render();done("Hesab silindi.");
+    };
+  }
+}
+async function done(text){
+  const saved=await persist();
+  note(text+(saved?"":" (yalnız səhifə yenilənənə qədər qalacaq)"));
+}
+$("save").onclick=()=>{
+  const name=$("fName").value.trim(),code=$("fCode").value.trim(),role=$("fRole").value;
+  const balance=Math.round(Number($("fBal").value||0)*100);
+  if(!name)return note("Ad və soyadı yazın.",true);
+  if(!/^\d{25}$/.test(code))return note("Kod dəqiq 25 rəqəm olmalıdır.",true);
+  if(code!==editing&&users[code])return note("Bu kod başqa hesaba aiddir.",true);
+  if(!(balance>=0))return note("Balans mənfi ola bilməz.",true);
+  const target=editing?users[editing]:{};
+  if(target===user&&role!=="admin")return note("Öz admin hüququnuzu ləğv edə bilməzsiniz.",true);
+  Object.assign(target,{name,role,balance});
+  if(editing)delete users[editing];
+  users[code]=target;
+  if(target===user)$("name").textContent=name;
+  const msg=editing?"Dəyişikliklər saxlanıldı.":"Hesab əlavə edildi.";
+  resetForm();render();done(msg);
+};
+$("cancel").onclick=resetForm;
+$("search").oninput=render;
 </script>
 </body>
   </html>
