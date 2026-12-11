@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kartla SMS (sınaq)</title>
+<style>
+:root{--bg:#eef1f8;--surface:#fff;--ink:#141b34;--muted:#59617a;--line:#c9cfe0;--accent:#2740c9;--on:#fff;--card:#ffcc33;--cardink:#2b2100;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#10152a;--surface:#1a213d;--ink:#eef0fa;--muted:#a7aec8;--line:#38416a;--accent:#8c9dff;--on:#0d1230;--err:#ff9a92}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:16px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+#who{text-align:right;font-weight:600}
+#bal{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+h1{font-size:30px;line-height:1.15;margin:24px 0 8px}
+p{color:var(--muted);margin:0 0 16px}
+.card{aspect-ratio:1.586;background:var(--card);color:var(--cardink);border-radius:18px;margin:28px 0;padding:22px;display:flex;flex-direction:column;justify-content:space-between;font-size:22px;font-weight:700}
+.card span:last-child{font-size:15px;letter-spacing:1px}
+.scan .card{animation:tap 1.2s ease-in-out infinite}
+@keyframes tap{50%{transform:translateY(-10px)}}
+@media (prefers-reduced-motion:reduce){.scan .card{animation:none}}
+button{width:100%;padding:15px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--on);font:600 17px system-ui;margin-top:10px;cursor:pointer}
+button.alt{background:transparent;color:var(--accent)}
+button:disabled{opacity:.5}
+label{display:block;font-weight:600;margin:18px 0 6px}
+input,textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:17px system-ui}
+textarea{min-height:130px;resize:vertical}
+small{color:var(--muted)}
+#note{margin-top:14px;color:var(--ink);min-height:24px}
+#note.err{color:var(--err)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <strong>Kartla SMS</strong>
+  <div id="who" hidden><span id="name"></span><span id="bal"></span></div>
+</header>
+
+<section id="start">
+  <h1>Kartı yaxınlaşdırın, mesajı göndərin</h1>
+  <div class="card"><span>NFC kart</span><span>25 rəqəmli kod</span></div>
+  <button id="go">Başla</button>
+  <button class="alt" id="demo">Sınaq kartı ilə daxil ol</button>
+</section>
+
+<section id="send" hidden>
+  <label for="phone">Alıcının nömrəsi</label>
+  <input id="phone" type="tel" inputmode="tel" placeholder="+994 50 123 45 67">
+  <label for="msg">Mesaj</label>
+  <textarea id="msg" maxlength="300"></textarea>
+  <small id="count"></small>
+  <button id="ok">Tamam</button>
+  <button class="alt" id="out">Çıxış</button>
+</section>
+
+<p id="note" role="status"></p>
+<p><small>Sınaq rejimi: real SMS göndərilmir və real pul çəkilmir.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const PRICE=10; // qəpik, hər 70 simvol üçün
+// Sınaq bazası. Real sistemdə bu məlumat yalnız serverdə saxlanmalıdır.
+const users={"1234567890123456789012345":{name:"Aysel Məmmədova",balance:500}};
+let user=null,abort=null;
+
+function note(t,err){$("note").textContent=t;$("note").className=err?"err":"";}
+function stopScan(){if(abort)abort.abort();abort=null;$("start").classList.remove("scan");$("go").disabled=false;}
+function login(code){
+  const u=users[code];
+  if(!u){note("Bu kart qeydiyyatda deyil. Oxunan kod: "+(code||"boş"),true);return;}
+  stopScan();user=u;
+  $("start").hidden=true;$("send").hidden=false;$("who").hidden=false;
+  $("name").textContent=u.name;note("");refresh();
+}
+const parts=()=>Math.max(1,Math.ceil($("msg").value.length/70));
+const money=q=>(q/100).toFixed(2)+" AZN";
+function refresh(){
+  $("bal").textContent=money(user.balance);
+  $("count").textContent=$("msg").value.length+"/300 simvol, qiymət "+money(parts()*PRICE);
+}
+
+$("go").onclick=async()=>{
+  if(!("NDEFReader" in window)){note("Bu brauzer NFC oxumur. Android-də Chrome istifadə edin və ya sınaq kartını seçin.",true);return;}
+  try{
+    abort=new AbortController();
+    const r=new NDEFReader();
+    await r.scan({signal:abort.signal});
+    $("go").disabled=true;$("start").classList.add("scan");
+    note("Kartı telefonun arxasına yaxınlaşdırın");
+    r.onreading=e=>{
+      for(const rec of e.message.records){
+        if(rec.recordType!=="text")continue;
+        const code=new TextDecoder(rec.encoding||"utf-8").decode(rec.data).trim();
+        if(/^\d{25}$/.test(code))return login(code);
+      }
+      note("Kartda 25 rəqəmli mətn kodu tapılmadı.",true);
+    };
+    r.onreadingerror=()=>note("Kart oxunmadı. Yenidən yaxınlaşdırın.",true);
+  }catch(e){stopScan();note("NFC işə düşmədi. NFC-ni yandırın, icazə verin və saytı ayrıca HTTPS ünvanında açın.",true);}
+};
+$("demo").onclick=()=>login("1234567890123456789012345");
+$("msg").oninput=refresh;
+
+$("ok").onclick=()=>{
+  const phone=$("phone").value.replace(/[\s()-]/g,"");
+  const text=$("msg").value.trim();
+  const cost=parts()*PRICE;
+  if(!/^(\+994|0)\d{9}$/.test(phone))return note("Nömrəni düzgün yazın, məsələn +994501234567.",true);
+  if(!text)return note("Mesaj yazın.",true);
+  if(user.balance<cost)return note("Balans kifayət etmir.",true);
+  if(!confirm(phone+" nömrəsinə SMS göndərilsin? "+money(cost)+" çəkiləcək."))return;
+  user.balance-=cost;$("msg").value="";refresh();
+  note("Sınaq: mesaj göndərildi, balansdan "+money(cost)+" çıxıldı.");
+};
+$("out").onclick=()=>{
+  user=null;$("phone").value="";$("msg").value="";
+  $("send").hidden=true;$("who").hidden=true;$("start").hidden=false;note("");
+};
+</script>
+</body>
+  </html>
