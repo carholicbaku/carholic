@@ -77,6 +77,20 @@
   .kv{display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:0}
   .kv dt{color:var(--muted)}
   .kv dd{margin:0; font-weight:600; word-break:break-all}
+  .row{display:flex; gap:8px}
+  .row input{flex:1}
+  button.small{width:auto; margin-top:0; padding:10px 14px}
+  .ulist{list-style:none; margin:0 0 4px; padding:0}
+  .ulist li{border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:10px}
+  .ulist .nm{font-weight:600}
+  .ulist .sub{color:var(--muted); font-size:.88rem; word-break:break-all}
+  .ulist .acts{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
+  .ulist .acts button{
+    font:inherit; font-size:.85rem; font-weight:600; padding:6px 12px; border-radius:6px; cursor:pointer;
+    background:none; color:var(--ink); border:1px solid var(--line);
+  }
+  .ulist .acts button.del{color:var(--bad); border-color:var(--bad)}
+  .ulist .acts button:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
   .note{font-size:.85rem; color:var(--muted); margin-top:20px}
 </style>
 </head>
@@ -88,6 +102,7 @@
   <div class="tabs" role="tablist">
     <button role="tab" id="t-login" aria-selected="true" aria-controls="p-login">Giriş</button>
     <button role="tab" id="t-bind" aria-selected="false" aria-controls="p-bind">Kartı bağla</button>
+    <button role="tab" id="t-users" aria-selected="false" aria-controls="p-users">İstifadəçilər</button>
   </div>
 
   <!-- GİRİŞ -->
@@ -118,6 +133,8 @@
       <p class="meta">Şəxsi kabinet</p>
       <dl class="kv">
         <dt>Kabinet kodu</dt><dd id="cabCode"></dd>
+        <dt>Telefon</dt><dd id="cabPhone"></dd>
+        <dt>E-poçt</dt><dd id="cabEmail"></dd>
         <dt>Kart UID</dt><dd id="cabUid"></dd>
         <dt>Giriş vaxtı</dt><dd id="cabTime"></dd>
       </dl>
@@ -139,14 +156,31 @@
     <button class="secondary" id="btnBindManual">UID-ni əl ilə bağla</button>
     <div class="msg" id="bindMsg" role="status" aria-live="polite"></div>
 
-    <details open>
-      <summary>Baza (yalnız bu brauzerdə)</summary>
-      <table>
-        <thead><tr><th>Ad</th><th>Kod</th><th>Bağlı UID</th></tr></thead>
-        <tbody id="userTable"></tbody>
-      </table>
-      <button class="secondary" id="btnReset">Bazanı sıfırla</button>
-    </details>
+  </section>
+
+  <!-- İSTİFADƏÇİLƏR -->
+  <section class="panel" id="p-users" role="tabpanel" aria-labelledby="t-users" hidden>
+    <h2 id="formTitle">Yeni istifadəçi</h2>
+    <input type="hidden" id="editId">
+    <label for="fName">Ad, soyad</label>
+    <input id="fName" autocomplete="off">
+    <label for="fCode">Kabinet kodu</label>
+    <div class="row">
+      <input id="fCode" inputmode="numeric" maxlength="20" autocomplete="off">
+      <button class="secondary small" id="btnGen" type="button">Yarat</button>
+    </div>
+    <label for="fPhone">Telefon</label>
+    <input id="fPhone" type="tel" autocomplete="off">
+    <label for="fEmail">E-poçt</label>
+    <input id="fEmail" type="email" autocomplete="off">
+    <button class="primary" id="btnSave">Əlavə et</button>
+    <button class="secondary" id="btnCancel" hidden>Redaktəni ləğv et</button>
+    <div class="msg" id="userMsg" role="status" aria-live="polite"></div>
+
+    <h2 style="margin-top:28px">Qeydiyyatdakılar</h2>
+    <ul class="ulist" id="userList"></ul>
+    <p class="note" id="emptyNote" hidden>Hələ heç kim əlavə edilməyib.</p>
+    <button class="secondary" id="btnReset">Bazanı ilkin vəziyyətə qaytar</button>
   </section>
 
   <p class="note">
@@ -160,12 +194,17 @@
 (() => {
   const KEY = "nfc-demo-users-v1";
   const DEFAULTS = [
-    { id: 1, name: "Əli Əlizadə",      code: "8263737288", uid: null },
-    { id: 2, name: "Aysel Məmmədova", code: "5519204471", uid: null }
+    { id: 1, name: "Əli Əlizadə",      code: "8263737288", uid: null, phone: "+994 50 000 00 01", email: "ali@example.az" },
+    { id: 2, name: "Aysel Məmmədova", code: "5519204471", uid: null, phone: "+994 55 000 00 02", email: "aysel@example.az" }
   ];
 
   const $ = id => document.getElementById(id);
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULTS); } catch { return structuredClone(DEFAULTS); } };
+  const load = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULTS);
+      return list.map(u => ({ phone: "", email: "", uid: null, ...u }));
+    } catch { return structuredClone(DEFAULTS); }
+  };
   const save = u => localStorage.setItem(KEY, JSON.stringify(u));
   let users = load();
 
@@ -175,32 +214,124 @@
 
   /* ---- Tablar ---- */
   function tab(name) {
-    ["login", "bind"].forEach(n => {
+    ["login", "bind", "users"].forEach(n => {
       $("t-" + n).setAttribute("aria-selected", n === name);
       $("p-" + n).hidden = n !== name;
     });
   }
   $("t-login").onclick = () => tab("login");
   $("t-bind").onclick = () => tab("bind");
+  $("t-users").onclick = () => tab("users");
 
   /* ---- Cədvəl ---- */
+  function mkBtn(text, cls, fn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = text; if (cls) b.className = cls; b.onclick = fn;
+    return b;
+  }
+
   function render() {
+    const prev = $("userSel").value;
     $("userSel").innerHTML = "";
     users.forEach(u => {
       const o = document.createElement("option");
       o.value = u.id; o.textContent = u.name + " (" + u.code + ")";
       $("userSel").appendChild(o);
     });
-    const tb = $("userTable"); tb.innerHTML = "";
+    if (users.some(u => String(u.id) === prev)) $("userSel").value = prev;
+    $("btnBindScan").disabled = $("btnWrite").disabled = $("btnBindManual").disabled = !users.length;
+
+    const ul = $("userList"); ul.innerHTML = "";
+    $("emptyNote").hidden = users.length > 0;
     users.forEach(u => {
-      const tr = document.createElement("tr");
-      [u.name, u.code, u.uid ? showUid(u.uid) : "bağlı deyil"].forEach((v, i) => {
-        const td = document.createElement("td");
-        if (i) { const c = document.createElement("code"); c.textContent = v; td.appendChild(c); } else td.textContent = v;
-        tr.appendChild(td);
-      });
-      tb.appendChild(tr);
+      const li = document.createElement("li");
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = u.name;
+      const s1 = document.createElement("div"); s1.className = "sub"; s1.textContent = "Kod: " + u.code;
+      const s2 = document.createElement("div"); s2.className = "sub";
+      s2.textContent = [u.phone, u.email].filter(Boolean).join(" • ") || "Əlaqə məlumatı yoxdur";
+      const s3 = document.createElement("div"); s3.className = "sub";
+      s3.textContent = "Kart: " + (u.uid ? showUid(u.uid) : "bağlı deyil");
+      const acts = document.createElement("div"); acts.className = "acts";
+      acts.appendChild(mkBtn("Redaktə et", "", () => startEdit(u.id)));
+      if (u.uid) acts.appendChild(mkBtn("Kartı ayır", "", () => unbind(u.id)));
+      acts.appendChild(mkBtn("Sil", "del", () => removeUser(u.id)));
+      li.append(nm, s1, s2, s3, acts);
+      ul.appendChild(li);
     });
+  }
+
+  /* ---- İstifadəçi CRUD ---- */
+  function clearForm() {
+    ["editId", "fName", "fCode", "fPhone", "fEmail"].forEach(id => $(id).value = "");
+    $("formTitle").textContent = "Yeni istifadəçi";
+    $("btnSave").textContent = "Əlavə et";
+    $("btnCancel").hidden = true;
+  }
+
+  function startEdit(id) {
+    const u = users.find(x => x.id === id); if (!u) return;
+    $("editId").value = u.id;
+    $("fName").value = u.name; $("fCode").value = u.code;
+    $("fPhone").value = u.phone; $("fEmail").value = u.email;
+    $("formTitle").textContent = "Redaktə: " + u.name;
+    $("btnSave").textContent = "Dəyişiklikləri saxla";
+    $("btnCancel").hidden = false;
+    say($("userMsg"), "", "info");
+    $("fName").focus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function genCode() {
+    let c;
+    do { c = String(Math.floor(1e9 + Math.random() * 9e9)); } while (users.some(u => u.code === c));
+    $("fCode").value = c;
+  }
+
+  $("btnGen").onclick = genCode;
+  $("btnCancel").onclick = () => { clearForm(); say($("userMsg"), "Redaktə ləğv edildi.", "info"); };
+
+  $("btnSave").onclick = () => {
+    const out = $("userMsg");
+    const id = $("editId").value ? Number($("editId").value) : null;
+    const name = $("fName").value.trim();
+    const code = $("fCode").value.trim();
+    const phone = $("fPhone").value.trim();
+    const email = $("fEmail").value.trim();
+
+    if (!name) return say(out, "Ad və soyadı yazın.", "bad");
+    if (!/^\d{6,20}$/.test(code)) return say(out, "Kod 6-20 rəqəmdən ibarət olmalıdır. «Yarat» düyməsi ilə avtomatik yarada bilərsiniz.", "bad");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say(out, "E-poçt ünvanı düzgün deyil.", "bad");
+    if (users.some(u => u.code === code && u.id !== id)) return say(out, "Bu kod başqa istifadəçidə var. Fərqli kod seçin.", "bad");
+
+    if (id) {
+      const u = users.find(x => x.id === id);
+      const codeChanged = u.code !== code;
+      Object.assign(u, { name, code, phone, email });
+      save(users); render(); clearForm();
+      say(out, name + " yeniləndi." + (codeChanged ? " Kod dəyişdiyi üçün kartın içindəki kodu yenidən yazın («Kartı bağla» bölməsi)." : ""), "ok");
+    } else {
+      const nextId = users.reduce((m, u) => Math.max(m, u.id), 0) + 1;
+      users.push({ id: nextId, name, code, phone, email, uid: null });
+      save(users); render(); clearForm();
+      say(out, name + " əlavə edildi. İndi «Kartı bağla» bölməsindən kartı bağlayın.", "ok");
+    }
+  };
+
+  function unbind(id) {
+    const u = users.find(x => x.id === id); if (!u) return;
+    if (!confirm(u.name + " adına bağlı kart ayrılsın? Bu kartla giriş mümkün olmayacaq.")) return;
+    u.uid = null; save(users); render();
+    say($("userMsg"), "Kart ayrıldı.", "ok");
+  }
+
+  function removeUser(id) {
+    const u = users.find(x => x.id === id); if (!u) return;
+    if (!confirm(u.name + " silinsin? Bu əməliyyatı geri qaytarmaq olmaz.")) return;
+    users = users.filter(x => x.id !== id);
+    save(users);
+    if ($("editId").value === String(id)) clearForm();
+    render();
+    say($("userMsg"), u.name + " silindi.", "ok");
   }
 
   /* ---- Web NFC ---- */
@@ -268,6 +399,8 @@
   function openCabinet(u) {
     $("cabName").textContent = u.name;
     $("cabCode").textContent = u.code;
+    $("cabPhone").textContent = u.phone || "-";
+    $("cabEmail").textContent = u.email || "-";
     $("cabUid").textContent = showUid(u.uid);
     $("cabTime").textContent = new Date().toLocaleString("az-AZ");
     $("loginView").hidden = true;
@@ -331,8 +464,8 @@
 
   $("btnReset").onclick = () => {
     if (!confirm("Baza ilkin vəziyyətə qaytarılsın?")) return;
-    users = structuredClone(DEFAULTS); save(users); render();
-    say($("bindMsg"), "Baza sıfırlandı.", "info");
+    users = structuredClone(DEFAULTS); save(users); clearForm(); render();
+    say($("userMsg"), "Baza ilkin vəziyyətə qaytarıldı.", "info");
   };
 
   if (!nfcOk) say($("loginMsg"), "Bu cihazda Web NFC yoxdur. Aşağıdakı «NFC olmayan cihazda sınaq» bölməsindən istifadə edin.", "info");
@@ -341,4 +474,4 @@
 })();
 </script>
 </body>
-</html>
+        </html>
