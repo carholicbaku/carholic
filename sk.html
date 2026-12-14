@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC kartla giriş</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e6edf1; --surface:#ffffff; --ink:#14233a; --muted:#5b6b7e;
+    --line:#c8d4dc; --accent:#0e7c86; --accent-ink:#ffffff;
+    --ok:#1e7b4a; --ok-bg:#e1f3e8; --bad:#b3261e; --bad-bg:#fbe7e5;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1a28; --surface:#172538; --ink:#e8eef4; --muted:#93a4b7;
+      --line:#2a3b52; --accent:#35b3be; --accent-ink:#06222a;
+      --ok:#5fd394; --ok-bg:#12382a; --bad:#ff8f86; --bad-bg:#40201e;
+      color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hanken Grotesk",system-ui,sans-serif; font-size:16px; line-height:1.5;
+    min-height:100vh; padding:24px 16px 48px;
+  }
+  main{max-width:520px; margin:0 auto}
+  h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif; margin:0}
+  h1{font-size:2rem; line-height:1.15; margin-bottom:6px}
+  h2{font-size:1.2rem; margin-bottom:12px}
+  p.lead{color:var(--muted); margin:0 0 20px}
+  .tabs{display:flex; gap:4px; margin-bottom:16px; border-bottom:2px solid var(--line)}
+  .tabs button{
+    flex:1; background:none; border:0; padding:10px 6px; font:inherit; font-weight:600;
+    color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-2px;
+  }
+  .tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
+  .panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:20px}
+  .panel[hidden]{display:none}
+  label{display:block; font-weight:600; font-size:.9rem; margin:14px 0 4px}
+  input,select{
+    width:100%; padding:10px 12px; font:inherit; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:6px;
+  }
+  button.primary,button.secondary{
+    font:inherit; font-weight:600; padding:12px 16px; border-radius:6px; cursor:pointer; width:100%; margin-top:14px;
+  }
+  button.primary{background:var(--accent); color:var(--accent-ink); border:0}
+  button.secondary{background:none; color:var(--ink); border:1px solid var(--line)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+  button:disabled{opacity:.5; cursor:not-allowed}
+  .scan{
+    display:flex; align-items:center; gap:14px; padding:16px; border:1.5px dashed var(--line);
+    border-radius:10px; margin-bottom:6px;
+  }
+  .scan svg{flex:none}
+  .scan.active{border-color:var(--accent)}
+  .scan.active .wave{animation:pulse 1.4s ease-out infinite; transform-origin:center}
+  @keyframes pulse{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+  @media (prefers-reduced-motion:reduce){.scan.active .wave{animation:none}}
+  .msg{margin-top:14px; padding:12px 14px; border-radius:8px; font-weight:500}
+  .msg.ok{background:var(--ok-bg); color:var(--ok)}
+  .msg.bad{background:var(--bad-bg); color:var(--bad)}
+  .msg.info{background:var(--bg); color:var(--muted)}
+  .msg:empty{display:none}
+  details{margin-top:18px; border-top:1px solid var(--line); padding-top:12px}
+  summary{cursor:pointer; font-weight:600; color:var(--muted)}
+  table{width:100%; border-collapse:collapse; font-size:.9rem; margin-top:8px}
+  th,td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top}
+  td code{font-size:.8rem; word-break:break-all}
+  .cabinet h2{margin-bottom:4px}
+  .cabinet .meta{color:var(--muted); margin:0 0 16px}
+  .kv{display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:0}
+  .kv dt{color:var(--muted)}
+  .kv dd{margin:0; font-weight:600; word-break:break-all}
+  .note{font-size:.85rem; color:var(--muted); margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>NFC kartla giriş</h1>
+  <p class="lead">Kartı oxudun, kartdakı kod və kartın UID-si uyğun gələrsə şəxsi kabinet açılır.</p>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-login" aria-selected="true" aria-controls="p-login">Giriş</button>
+    <button role="tab" id="t-bind" aria-selected="false" aria-controls="p-bind">Kartı bağla</button>
+  </div>
+
+  <!-- GİRİŞ -->
+  <section class="panel" id="p-login" role="tabpanel" aria-labelledby="t-login">
+    <div id="loginView">
+      <div class="scan" id="scanBox">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <rect x="6" y="10" width="26" height="24" rx="4"/>
+          <g class="wave" stroke="var(--accent)"><path d="M34 16c3 3 3 9 0 12"/><path d="M38 12c5 5 5 15 0 20"/></g>
+        </svg>
+        <div id="scanText">Kartı telefonun arxasına yaxınlaşdırın.</div>
+      </div>
+      <button class="primary" id="btnLogin">Kartı oxut</button>
+      <div class="msg" id="loginMsg" role="status" aria-live="polite"></div>
+
+      <details>
+        <summary>NFC olmayan cihazda sınaq</summary>
+        <label for="simUid">Kartın UID-si</label>
+        <input id="simUid" placeholder="04:A2:3B:19:6C:80:90" autocomplete="off">
+        <label for="simCode">Kartdakı kod</label>
+        <input id="simCode" placeholder="8263737288" inputmode="numeric" autocomplete="off">
+        <button class="secondary" id="btnSim">Oxunmuş kimi yoxla</button>
+      </details>
+    </div>
+
+    <div class="cabinet" id="cabinetView" hidden>
+      <h2 id="cabName"></h2>
+      <p class="meta">Şəxsi kabinet</p>
+      <dl class="kv">
+        <dt>Kabinet kodu</dt><dd id="cabCode"></dd>
+        <dt>Kart UID</dt><dd id="cabUid"></dd>
+        <dt>Giriş vaxtı</dt><dd id="cabTime"></dd>
+      </dl>
+      <button class="secondary" id="btnLogout">Çıxış</button>
+    </div>
+  </section>
+
+  <!-- BAĞLA -->
+  <section class="panel" id="p-bind" role="tabpanel" aria-labelledby="t-bind" hidden>
+    <h2>Kartı istifadəçiyə bağla</h2>
+    <label for="userSel">İstifadəçi</label>
+    <select id="userSel"></select>
+
+    <label for="bindUid">Kartın UID-si</label>
+    <input id="bindUid" placeholder="Kartı oxudun və ya əl ilə yazın" autocomplete="off">
+
+    <button class="primary" id="btnBindScan">Kartı oxut və bağla</button>
+    <button class="secondary" id="btnWrite">Kodu karta yaz</button>
+    <button class="secondary" id="btnBindManual">UID-ni əl ilə bağla</button>
+    <div class="msg" id="bindMsg" role="status" aria-live="polite"></div>
+
+    <details open>
+      <summary>Baza (yalnız bu brauzerdə)</summary>
+      <table>
+        <thead><tr><th>Ad</th><th>Kod</th><th>Bağlı UID</th></tr></thead>
+        <tbody id="userTable"></tbody>
+      </table>
+      <button class="secondary" id="btnReset">Bazanı sıfırla</button>
+    </details>
+  </section>
+
+  <p class="note">
+    Bu sınaq versiyasıdır: baza brauzerin yaddaşında saxlanır, kartın UID-si əsas götürülür.
+    Web NFC yalnız HTTPS ilə Android Chrome-da işləyir. Real layihədə yoxlama serverdə, kriptoqrafik kartla (NTAG 424 DNA) aparılmalıdır,
+    çünki UID-ni xüsusi kartlarla kopyalamaq mümkündür.
+  </p>
+</main>
+
+<script>
+(() => {
+  const KEY = "nfc-demo-users-v1";
+  const DEFAULTS = [
+    { id: 1, name: "Əli Əlizadə",      code: "8263737288", uid: null },
+    { id: 2, name: "Aysel Məmmədova", code: "5519204471", uid: null }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || structuredClone(DEFAULTS); } catch { return structuredClone(DEFAULTS); } };
+  const save = u => localStorage.setItem(KEY, JSON.stringify(u));
+  let users = load();
+
+  const normUid = s => (s || "").toUpperCase().replace(/[^0-9A-F]/g, "");
+  const showUid = s => (normUid(s).match(/.{1,2}/g) || []).join(":");
+  const say = (el, text, type) => { el.textContent = text; el.className = "msg " + type; };
+
+  /* ---- Tablar ---- */
+  function tab(name) {
+    ["login", "bind"].forEach(n => {
+      $("t-" + n).setAttribute("aria-selected", n === name);
+      $("p-" + n).hidden = n !== name;
+    });
+  }
+  $("t-login").onclick = () => tab("login");
+  $("t-bind").onclick = () => tab("bind");
+
+  /* ---- Cədvəl ---- */
+  function render() {
+    $("userSel").innerHTML = "";
+    users.forEach(u => {
+      const o = document.createElement("option");
+      o.value = u.id; o.textContent = u.name + " (" + u.code + ")";
+      $("userSel").appendChild(o);
+    });
+    const tb = $("userTable"); tb.innerHTML = "";
+    users.forEach(u => {
+      const tr = document.createElement("tr");
+      [u.name, u.code, u.uid ? showUid(u.uid) : "bağlı deyil"].forEach((v, i) => {
+        const td = document.createElement("td");
+        if (i) { const c = document.createElement("code"); c.textContent = v; td.appendChild(c); } else td.textContent = v;
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  /* ---- Web NFC ---- */
+  const nfcOk = "NDEFReader" in window;
+  let abort = null;
+
+  function codeFromMessage(message) {
+    for (const r of message.records) {
+      try {
+        if (r.recordType === "text") {
+          return new TextDecoder(r.encoding || "utf-8").decode(r.data).trim();
+        }
+        if (r.recordType === "url" || r.recordType === "absolute-url") {
+          const url = new TextDecoder().decode(r.data);
+          const m = url.match(/[?&]code=(\d+)/);
+          if (m) return m[1];
+        }
+      } catch {}
+    }
+    return "";
+  }
+
+  // Kartı bir dəfə oxuyur: { uid, code } qaytarır
+  function readCardOnce(setStatus) {
+    return new Promise(async (resolve, reject) => {
+      if (!nfcOk) return reject(new Error("Bu brauzer Web NFC dəstəkləmir. Android Chrome və HTTPS lazımdır."));
+      stop();
+      abort = new AbortController();
+      try {
+        const reader = new NDEFReader();
+        await reader.scan({ signal: abort.signal });
+        setStatus(true);
+        reader.onreadingerror = () => { stop(); setStatus(false); reject(new Error("Kart oxunmadı. Yenidən cəhd edin.")); };
+        reader.onreading = e => {
+          stop(); setStatus(false);
+          resolve({ uid: normUid(e.serialNumber), code: codeFromMessage(e.message) });
+        };
+      } catch (err) {
+        setStatus(false);
+        reject(err);
+      }
+    });
+  }
+  function stop() { if (abort) { abort.abort(); abort = null; } }
+
+  const setScan = on => {
+    $("scanBox").classList.toggle("active", on);
+    $("scanText").textContent = on ? "Gözləyirəm… kartı yaxınlaşdırın." : "Kartı telefonun arxasına yaxınlaşdırın.";
+    $("btnLogin").disabled = on;
+  };
+
+  /* ---- Giriş məntiqi ---- */
+  function tryLogin(uid, code) {
+    const out = $("loginMsg");
+    if (!code) return say(out, "Kartda kabinet kodu tapılmadı.", "bad");
+    const user = users.find(u => u.code === code);
+    if (!user) return say(out, "Bu kodla istifadəçi yoxdur.", "bad");
+    if (!user.uid) return say(out, "Bu kabinetə hələ kart bağlanmayıb. «Kartı bağla» bölməsindən bağlayın.", "bad");
+    if (normUid(uid) !== normUid(user.uid)) {
+      return say(out, "Giriş rədd edildi: kod düzdür, amma kart bu kabinetə bağlı olan kart deyil.", "bad");
+    }
+    openCabinet(user);
+  }
+
+  function openCabinet(u) {
+    $("cabName").textContent = u.name;
+    $("cabCode").textContent = u.code;
+    $("cabUid").textContent = showUid(u.uid);
+    $("cabTime").textContent = new Date().toLocaleString("az-AZ");
+    $("loginView").hidden = true;
+    $("cabinetView").hidden = false;
+    $("loginMsg").className = "msg";
+  }
+
+  $("btnLogout").onclick = () => {
+    $("cabinetView").hidden = true;
+    $("loginView").hidden = false;
+    say($("loginMsg"), "Çıxış edildi.", "info");
+  };
+
+  $("btnLogin").onclick = async () => {
+    say($("loginMsg"), "", "info");
+    try {
+      const { uid, code } = await readCardOnce(setScan);
+      tryLogin(uid, code);
+    } catch (e) { say($("loginMsg"), e.message || "Xəta baş verdi.", "bad"); }
+  };
+
+  $("btnSim").onclick = () => {
+    const uid = $("simUid").value, code = $("simCode").value.trim();
+    if (!normUid(uid)) return say($("loginMsg"), "UID daxil edin.", "bad");
+    tryLogin(uid, code);
+  };
+
+  /* ---- Bağlama ---- */
+  function bind(uid) {
+    const out = $("bindMsg");
+    uid = normUid(uid);
+    if (!uid) return say(out, "UID boşdur.", "bad");
+    const user = users.find(u => String(u.id) === $("userSel").value);
+    const other = users.find(u => u.uid && normUid(u.uid) === uid && u.id !== user.id);
+    if (other) return say(out, "Bu kart artıq " + other.name + " adına bağlıdır.", "bad");
+    user.uid = uid; save(users); render();
+    $("userSel").value = user.id;
+    say(out, user.name + " üçün kart bağlandı: " + showUid(uid), "ok");
+  }
+
+  $("btnBindScan").onclick = async () => {
+    say($("bindMsg"), "Kartı yaxınlaşdırın…", "info");
+    try {
+      const { uid } = await readCardOnce(() => {});
+      $("bindUid").value = showUid(uid);
+      bind(uid);
+    } catch (e) { say($("bindMsg"), e.message || "Xəta baş verdi.", "bad"); }
+  };
+
+  $("btnBindManual").onclick = () => bind($("bindUid").value);
+
+  $("btnWrite").onclick = async () => {
+    if (!nfcOk) return say($("bindMsg"), "Yazmaq üçün Android Chrome lazımdır.", "bad");
+    const user = users.find(u => String(u.id) === $("userSel").value);
+    say($("bindMsg"), "Karta yazmaq üçün onu yaxınlaşdırın…", "info");
+    try {
+      await new NDEFReader().write({ records: [{ recordType: "text", data: user.code }] });
+      say($("bindMsg"), "Kod karta yazıldı. İndi «Kartı oxut və bağla» düyməsini basın.", "ok");
+    } catch (e) { say($("bindMsg"), "Yazıla bilmədi: " + (e.message || e), "bad"); }
+  };
+
+  $("btnReset").onclick = () => {
+    if (!confirm("Baza ilkin vəziyyətə qaytarılsın?")) return;
+    users = structuredClone(DEFAULTS); save(users); render();
+    say($("bindMsg"), "Baza sıfırlandı.", "info");
+  };
+
+  if (!nfcOk) say($("loginMsg"), "Bu cihazda Web NFC yoxdur. Aşağıdakı «NFC olmayan cihazda sınaq» bölməsindən istifadə edin.", "info");
+
+  render();
+})();
+</script>
+</body>
+</html>
