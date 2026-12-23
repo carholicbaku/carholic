@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Günlük su sayacı</title>
+<style>
+:root{
+  --bg:#e6f1f4; --panel:#ffffff; --ink:#0d3142; --soft:#4d6b78;
+  --line:#b9d3dc; --water:#168fc4; --water2:#63c6e8; --on:#ffffff;
+  --glass:#5d93a8; --danger:#b3372f; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#08202c; --panel:#0f2d3c; --ink:#e4f4fa; --soft:#9cbdca;
+  --line:#2a5264; --water:#3bb4e4; --water2:#7fd4f2; --on:#04202c;
+  --glass:#a9d8ea; --danger:#ff8d83; color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next",Nunito,"Segoe UI",system-ui,sans-serif;line-height:1.45}
+main{max-width:480px;margin:0 auto;padding:20px 14px 48px}
+h1{font-size:1.35rem;margin:0;text-align:center}
+h2{font-size:1.15rem;margin:36px 0 10px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.readout{text-align:center;margin:12px 0}
+.readout strong{font-size:2.6rem;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+.readout span{color:var(--soft)}
+.stage{display:grid;grid-template-columns:1fr 72px;gap:8px;align-items:end}
+.glasswrap{display:flex;justify-content:center;align-items:flex-end;height:390px}
+#glass{transition:width .6s,height .6s;overflow:visible}
+#level{transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+.goals{display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--line);padding-left:8px}
+.goals p{margin:0 0 2px;font-size:.8rem;color:var(--soft)}
+.goals button{border:0;background:transparent;border-radius:6px;height:29px;text-align:left;padding:0 6px;font-size:.88rem}
+.goals button[aria-pressed=true]{background:var(--water);color:var(--on);font-weight:700}
+.drops{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px;text-align:center}
+.drop{background:none;border:0;padding:0;width:100%;max-width:104px}
+.drop svg{width:100%;display:block;transition:transform .15s}
+.drop:active svg{transform:scale(.92)}
+.drop path{fill:var(--water)}
+.drop .custom{fill:var(--panel);stroke:var(--water);stroke-width:4;stroke-dasharray:8 5}
+.drop text{font-size:19px;font-weight:700;fill:var(--on);text-anchor:middle}
+.drop .t2{fill:var(--ink)}
+.link{background:none;border:0;text-decoration:underline;color:var(--soft);padding:6px;font-size:.85rem}
+#editor{margin-top:10px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+#editor[hidden]{display:none}
+#editor input{width:110px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px}
+.primary{background:var(--water);border-color:var(--water);color:var(--on);font-weight:700}
+.actions{display:flex;gap:8px;margin-top:20px}
+#reset{flex:1;padding:12px}
+#msg{min-height:1.4em;text-align:center;color:var(--soft);margin:10px 0 0;font-size:.9rem}
+.rec{background:var(--panel);border-radius:12px;padding:12px;margin-bottom:8px}
+.rec summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rec ul{padding-left:18px;color:var(--soft);font-size:.9rem}
+.rec textarea{width:100%;min-height:70px;margin:6px 0;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.rec .row{display:flex;justify-content:space-between;gap:8px}
+.del{color:var(--danger)}
+.note{font-size:.85rem;color:var(--soft);margin-top:4px}
+.empty{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Günlük su sayacı</h1>
+  <div class="readout" aria-live="polite"><strong id="total">0 ml</strong><span id="sub"></span></div>
+
+  <div class="stage">
+    <div class="glasswrap">
+      <svg id="glass" viewBox="0 0 200 300" preserveAspectRatio="none" role="img" aria-label="Su bardağı">
+        <defs>
+          <clipPath id="inner"><path d="M17 8 L183 8 L163 278 Q162 286 152 286 L48 286 Q38 286 37 278 Z"/></clipPath>
+          <linearGradient id="wg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color:var(--water2)"/><stop offset="1" style="stop-color:var(--water)"/>
+          </linearGradient>
+        </defs>
+        <g clip-path="url(#inner)">
+          <g id="level" style="transform:translateY(286px)">
+            <path fill="url(#wg)" d="M0 0 Q50 -7 100 0 T200 0 V300 H0Z"/>
+          </g>
+        </g>
+        <g fill="none" style="stroke:var(--glass)" stroke-linecap="round">
+          <path stroke-width="4" d="M10 4 L32 282 Q34 296 50 296 L150 296 Q166 296 168 282 L190 4"/>
+          <ellipse cx="100" cy="4" rx="90" ry="4" stroke-width="2"/>
+          <path stroke-width="2" d="M45 286 H155"/>
+          <path stroke-width="2" d="M150 77 H172 M146 147 H167 M142 216 H162"/>
+        </g>
+        <path d="M30 28 L46 252" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".35"/>
+      </svg>
+    </div>
+    <div class="goals" id="goals"><p>Hedef</p></div>
+  </div>
+
+  <div class="drops">
+    <div><button class="drop" data-i="0" aria-label="250 ml ekle"><svg viewBox="0 0 100 124"><path d="M50 4C50 4 8 55 8 80a42 40 0 0 0 84 0C92 55 50 4 50 4Z"/><text x="50" y="90">250 ml</text></svg></button></div>
+    <div><button class="drop" data-i="1" aria-label="500 ml ekle"><svg viewBox="0 0 100 124"><path d="M50 4C50 4 8 55 8 80a42 40 0 0 0 84 0C92 55 50 4 50 4Z"/><text x="50" y="90">500 ml</text></svg></button></div>
+    <div><button class="drop" data-i="2" id="customBtn"><svg viewBox="0 0 100 124"><path class="custom" d="M50 4C50 4 8 55 8 80a42 40 0 0 0 84 0C92 55 50 4 50 4Z"/><text class="t2" x="50" y="90" id="customText"></text></svg></button>
+      <button class="link" id="edit">Değeri değiştir</button></div>
+  </div>
+  <div id="editor" hidden>
+    <label for="val">Miktar (ml)</label>
+    <input id="val" type="number" inputmode="numeric" min="1" max="3000">
+    <button class="btn primary" id="saveVal">Değeri kaydet</button>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="undo">Son eklemeyi geri al</button>
+    <button class="btn primary" id="reset">Sıfırla ve kaydet</button>
+  </div>
+  <p id="msg" role="status"></p>
+
+  <h2>Kayıtlar</h2>
+  <div id="list"></div>
+</main>
+
+<script>
+const KEY='su-sayaci';
+const GOALS=[500,1000,1500,2000,2500,3000,3500,4000,4500,5000,5500,6000];
+let state={goal:2000,custom:330,total:0,log:[],day:'',records:[]};
+let canSave=true, ready=false;
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toLocaleDateString('sv');
+const fmt=ml=>ml>=1000?(ml/1000).toLocaleString('tr-TR',{maximumFractionDigits:2})+' L':ml+' ml';
+const when=t=>new Date(t).toLocaleString('tr-TR',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const say=t=>$('msg').textContent=t;
+
+async function load(){
+  try{
+    let raw=null;
+    if(window.storage){
+      try{ raw=(await window.storage.get(KEY,false)).value; }
+      catch(e){ if(e.code==='read_failed') throw e; }
+    } else raw=localStorage.getItem(KEY);
+    if(raw) state={...state,...JSON.parse(raw)};
+  }catch(e){
+    canSave=false;
+    say('Kayıtlı veriler okunamadı. Eski verileri korumak için kaydetme kapatıldı; sayfayı yenileyin.');
+  }
+  ready=true;
+  newDayCheck(); render(); renderList();
+}
+let queue=Promise.resolve();
+function save(){
+  if(!canSave) return;
+  const data=JSON.stringify(state);
+  queue=queue.then(async()=>{
+    if(window.storage){ if(!await window.storage.set(KEY,data,false)) throw 0; }
+    else localStorage.setItem(KEY,data);
+  }).catch(()=>say('Kaydedilemedi. Sayfayı kapatırsanız son değişiklik kaybolabilir.'));
+}
+function archive(){
+  state.records.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),
+    time:state.log.length?state.log[state.log.length-1].t:Date.now(),
+    total:state.total,goal:state.goal,log:state.log,note:''});
+  state.total=0; state.log=[];
+}
+function newDayCheck(){
+  if(state.day===today()) return;
+  const had=state.total>0;
+  if(had) archive();
+  state.day=today(); save();
+  if(had){ say('Yeni gün başladı, önceki günün kaydı listeye eklendi.'); renderList(); render(); }
+}
+function render(){
+  const {total,goal,custom}=state;
+  $('total').textContent=fmt(total);
+  const pct=Math.round(total/goal*100);
+  $('sub').textContent=`Hedef ${fmt(goal)}, %${pct}. `+(total<goal?`Kalan ${fmt(goal-total)}`:'Hedefe ulaştınız!');
+  // Bardak hacmi hedefe göre büyür
+  const k=Math.cbrt((goal-500)/5500);
+  $('glass').style.height=(190+k*180)+'px';
+  $('glass').style.width=(115+k*115)+'px';
+  $('level').style.transform=`translateY(${total?286-Math.min(total/goal,1)*272:296}px)`;
+  $('customText').textContent=custom+' ml';
+  $('customBtn').setAttribute('aria-label',custom+' ml ekle');
+  $('undo').disabled=!state.log.length;
+  document.querySelectorAll('.goals button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g===goal));
+}
+function el(tag,text,cls){
+  const e=document.createElement(tag);
+  if(text) e.textContent=text;
+  if(cls) e.className=cls;
+  return e;
+}
+function renderList(){
+  const list=$('list');
+  const open=new Set([...list.querySelectorAll('details[open]')].map(d=>d.dataset.id));
+  const drafts={};
+  list.querySelectorAll('details').forEach(d=>drafts[d.dataset.id]=d.querySelector('textarea').value);
+  list.textContent='';
+  if(!state.records.length){
+    list.append(el('p','Henüz kayıt yok. "Sıfırla ve kaydet" dediğinizde bardağın durumu burada görünür.','empty'));
+    return;
+  }
+  state.records.forEach(r=>{
+    const d=el('details','','rec'); d.dataset.id=r.id; d.open=open.has(r.id);
+    const s=el('summary');
+    s.append(el('span',when(r.time)),el('strong',`${fmt(r.total)} / ${fmt(r.goal)} (%${Math.round(r.total/r.goal*100)})`));
+    const preview=el('div',r.note?'Not: '+r.note:'','note');
+    s.append(preview);
+    const ul=el('ul');
+    r.log.forEach(x=>ul.append(el('li',new Date(x.t).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+'  +'+fmt(x.ml))));
+    const ta=el('textarea'); ta.value=drafts[r.id]??r.note; ta.placeholder='Bu güne not ekleyin'; ta.setAttribute('aria-label','Not');
+    const row=el('div','','row');
+    const sv=el('button','Notu kaydet','btn primary');
+    sv.onclick=()=>{ r.note=ta.value.trim(); preview.textContent=r.note?'Not: '+r.note:''; save(); say(canSave?'Not kaydedildi.':'Kaydetme kapalı.'); };
+    const del=el('button','Kaydı sil','btn del');
+    del.onclick=()=>{
+      if(!del.dataset.sure){
+        del.dataset.sure=1; del.textContent='Silmek için tekrar dokunun';
+        setTimeout(()=>{delete del.dataset.sure; del.textContent='Kaydı sil';},3000);
+        return;
+      }
+      state.records=state.records.filter(x=>x.id!==r.id); save(); renderList(); say('Kayıt silindi.');
+    };
+    row.append(sv,del);
+    d.append(s,ul,ta,row); list.append(d);
+  });
+}
+
+[...GOALS].reverse().forEach(g=>{
+  const b=el('button',g<1000?g+' ml':fmt(g));
+  b.dataset.g=g;
+  b.onclick=()=>{ if(!ready) return; newDayCheck(); state.goal=g; save(); render(); };
+  $('goals').append(b);
+});
+document.querySelectorAll('.drop').forEach(b=>b.onclick=()=>{
+  if(!ready) return;
+  newDayCheck();
+  const ml=[250,500,state.custom][+b.dataset.i];
+  state.total+=ml; state.log.push({ml,t:Date.now()});
+  say(fmt(ml)+' eklendi.'); save(); render();
+});
+$('edit').onclick=()=>{ $('editor').hidden=!$('editor').hidden; $('val').value=state.custom; if(!$('editor').hidden) $('val').focus(); };
+$('saveVal').onclick=()=>{
+  if(!ready) return;
+  const v=Math.round(Number($('val').value));
+  if(!(v>=1&&v<=3000)){ say('1 ile 3000 ml arasında bir değer girin.'); return; }
+  state.custom=v; $('editor').hidden=true; save(); render(); say('Üçüncü damla artık '+v+' ml.');
+};
+$('val').onkeydown=e=>{ if(e.key==='Enter') $('saveVal').click(); };
+$('undo').onclick=()=>{
+  newDayCheck();
+  const x=state.log.pop(); if(!x) return;
+  state.total-=x.ml; save(); render(); say(fmt(x.ml)+' geri alındı.');
+};
+$('reset').onclick=()=>{
+  if(!ready) return;
+  newDayCheck();
+  if(!state.total){ say('Bardak zaten boş.'); return; }
+  archive(); save(); render(); renderList(); say('Kayıt listeye eklendi, bardak sıfırlandı.');
+};
+document.addEventListener('visibilitychange',()=>{ if(ready&&!document.hidden) newDayCheck(); });
+render();
+load();
+</script>
+</body>
+</html>
