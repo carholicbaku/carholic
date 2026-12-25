@@ -129,37 +129,20 @@ function paint(cv,drops,vol,t,pour){
     g.moveTo(0,s);
     for(let x=0;x<=s;x+=4)g.lineTo(x,top+Math.sin(x/s*11+t*2)*amp);
     g.lineTo(s,s);g.closePath();g.clip();
-    /* Eyni duyğunun damlaları sırasından asılı olmayaraq bir kütləyə toplanır */
-    const groups=new Map();
-    drops.forEach((d,i)=>{
-      const w=Math.max(0,Math.min(1,vol-i));
-      if(!groups.has(d.n))groups.set(d.n,{c:d.c,w:0});
-      groups.get(d.n).w+=w;
-    });
-    const list=[...groups.values()].filter(q=>q.w>0), total=list.reduce((a,q)=>a+q.w,0);
     const fill=g.createLinearGradient(0,c+R,0,top);
-    let from=0;
-    list.forEach(q=>{
-      q.mid=(from+q.w/2)/total;
-      const edge=q.w*.18/total;
-      fill.addColorStop(Math.min(1,from/total+edge),q.c);
-      from+=q.w;
-      fill.addColorStop(Math.max(0,from/total-edge),q.c);
-    });
+    drops.forEach((d,i)=>fill.addColorStop((i+.5)/n,d.c));
     g.fillStyle=fill;g.fillRect(0,0,s,s);
-    list.forEach((q,i)=>{
-      /* Kütlənin bütün dumanları ortaq mərkəzlə birlikdə hərəkət edir */
-      const p=i*2.4, x=c+Math.sin(t*.45+p)*R*.45;
-      const y=c+R-h*q.mid+Math.cos(t*.6+p*1.7)*R*.1, r=R*(.22+.5*Math.sqrt(q.w/MAX));
-      for(let k=0;k<3;k++){
-        const an=t*.5+k*2.1+p, px=x+Math.cos(an)*r*.35, py=y+Math.sin(an)*r*.22;
-        const m=g.createRadialGradient(px,py,0,px,py,r);
-        m.addColorStop(0,q.c);m.addColorStop(.45,q.c+"b0");m.addColorStop(1,q.c+"00");
-        g.fillStyle=m;g.fillRect(px-r,py-r,2*r,2*r);
+    drops.forEach((d,i)=>{
+      for(let k=0;k<2;k++){
+        const p=i*2.4+k*3.1, x=c+Math.sin(t*.45+p)*R*.65;
+        const y=c+R-h*((i+.5)/n)+Math.cos(t*.6+p*1.7)*R*.16, r=R*(.3+.08*k);
+        const m=g.createRadialGradient(x,y,0,x,y,r);
+        m.addColorStop(0,d.c+"cc");m.addColorStop(1,d.c+"00");
+        g.fillStyle=m;g.fillRect(x-r,y-r,2*r,2*r);
+        const w=g.createRadialGradient(x+r*.3,y,0,x+r*.3,y,r*.6);
+        w.addColorStop(0,"#ffffff38");w.addColorStop(1,"#ffffff00");
+        g.fillStyle=w;g.fillRect(x-r,y-r,2*r,2*r);
       }
-      const w=g.createRadialGradient(x,y-r*.2,0,x,y-r*.2,r*.6);
-      w.addColorStop(0,"#ffffff40");w.addColorStop(1,"#ffffff00");
-      g.fillStyle=w;g.fillRect(x-r,y-r,2*r,2*r);
     });
     g.restore();
   }
