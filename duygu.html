@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duyğu Kürəsi</title>
+<style>
+:root{--bg:#e9ebf8;--bg2:#cdd2f0;--ink:#1d1d45;--mute:#585a85;--panel:#f8f8ff;--line:#b7bbdf;--shelf:#8c91c4}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17163a;--bg2:#2a2462;--ink:#eeeeff;--mute:#aaa9d6;--panel:#24224f;--line:#46438a;--shelf:#6863b8}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 22%,var(--bg2),var(--bg) 65%);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:18px 16px 60px;text-align:center}
+h1{font-size:1.7rem;margin:0}
+h2{font-size:1.2rem;margin:36px 0 6px}
+.mute{color:var(--mute);margin:2px 0;font-size:.92rem}
+button,input,textarea{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:9px 18px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #7c6cff;outline-offset:2px}
+.stage{position:relative;width:100%;aspect-ratio:1;margin:10px 0}
+#orb{position:absolute;left:19%;top:19%;width:62%;height:62%}
+.emo{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;padding:0;border:0;color:#17163a;font-size:clamp(.66rem,3vw,.82rem);font-weight:800;line-height:1.1;overflow-wrap:anywhere;background:radial-gradient(circle at 33% 28%,#fff 0 6%,var(--c) 45%);box-shadow:0 0 18px var(--c);transition:transform .15s}
+.emo:active:not(:disabled){transform:translate(-50%,-50%) scale(.86)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.row .emo{position:static;transform:none;width:68px}
+.row .emo:active:not(:disabled){transform:scale(.86)}
+#vol{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}
+.mix{list-style:none;padding:0;margin:10px auto;max-width:320px;text-align:left}
+.mix li{display:flex;align-items:center;gap:8px}
+.mix i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.mix span{margin-left:auto}
+textarea,input[type=text]{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.primary{background:var(--ink);color:var(--bg);font-weight:700}
+.add{display:flex;gap:8px;align-items:center}
+.add input[type=color]{width:46px;height:42px;border:0;background:none;padding:0;flex:none}
+.add button{flex:none}
+#shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px}
+#shelf button{border:0;border-bottom:5px solid var(--shelf);border-radius:4px;background:none;padding:0 2px 8px;font-size:.75rem}
+#shelf canvas{width:100%;aspect-ratio:1;display:block}
+#msg{min-height:1.5em;font-weight:700}
+#modal{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:24px 16px;text-align:center;z-index:5}
+#modal[hidden]{display:none}
+#big{width:min(70vw,300px);aspect-ratio:1}
+#note2{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Duyğu Kürəsi</h1>
+<p class="mute" id="date"></p>
+<div class="stage" id="stage"><canvas id="orb" role="img" aria-label="Bugünün duyğu kürəsi"></canvas></div>
+<div class="row" id="extra"></div>
+<div id="vol" aria-live="polite"></div>
+<ul class="mix" id="mix"></ul>
+<p id="msg" role="status"></p>
+<textarea id="note" rows="3" placeholder="Bu gün nə baş verdi?" aria-label="Günün qeydi"></textarea>
+<div class="row">
+<button id="undo">Son damlanı geri al</button>
+<button id="seal" class="primary">Günü arxivə möhürlə</button>
+</div>
+
+<h2>Yeni duyğu yarat</h2>
+<div class="add">
+<input type="color" id="newColor" value="#ff8a3d" aria-label="Duyğunun rəngi">
+<input type="text" id="newName" maxlength="14" placeholder="Məsələn: Sevgi" aria-label="Duyğunun adı">
+<button id="addBtn">Əlavə et</button>
+</div>
+<p class="mute">Yaratdığın duyğu həmişəlik qalır.</p>
+
+<h2>Xatirə arxivi</h2>
+<p class="mute" id="empty">Hələ kürə yoxdur. İlk gününü möhürlə.</p>
+<div id="shelf"></div>
+<div class="row">
+<button id="exp">Ehtiyat nüsxə yüklə</button>
+<button id="imp">Nüsxəni bərpa et</button>
+<input type="file" id="file" accept=".json" hidden>
+</div>
+</main>
+
+<div id="modal" role="dialog" aria-modal="true" hidden>
+<h2 id="mdate"></h2>
+<canvas id="big"></canvas>
+<ul class="mix" id="mix2"></ul>
+<p id="note2"></p>
+<button id="close">Bağla</button>
+</div>
+
+<script>
+const BASE=[{n:"Sevinc",c:"#ffd426"},{n:"Kədər",c:"#3b86f7"},{n:"Qorxu",c:"#9b5de5"},{n:"İyrənmə",c:"#4cc552"},{n:"Qəzəb",c:"#ef3b3b"}];
+const MAX=20, ML=50, $=id=>document.getElementById(id);
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store=window.storage;
+let custom=[], draft={date:today(),drops:[],note:""}, days={}, canSave=!!store, shown=0, pourUntil=0, armed=false, ready=false, opened=null;
+
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function nice(s){const [y,m,d]=s.split("-");return d+"."+m+"."+y}
+function say(t){$("msg").textContent=t}
+async function load(k){
+  try{const r=await store.get(k);return JSON.parse(r.value)}
+  catch(e){if(e&&e.code==="read_failed")canSave=false;return null}
+}
+async function save(k,v){
+  if(!canSave)return false;
+  try{return !!(await store.set(k,JSON.stringify(v),false))}catch(e){return false}
+}
+async function saveDraft(){if(!await save("draft",draft))say("Yadda saxlanmadı. Səhifəni bağlamazdan əvvəl yenidən yoxla.")}
+
+/* Kürənin çəkilməsi. Sferada hündürlük və həcm: V = 3h² − 2h³ */
+function levelFor(v){let a=0,b=1;for(let i=0;i<20;i++){const m=(a+b)/2;(3*m*m-2*m*m*m<v)?a=m:b=m}return a}
+function paint(cv,drops,vol,t,pour){
+  const s=Math.round(cv.clientWidth*Math.min(devicePixelRatio||1,2));
+  if(!s)return;
+  if(cv.width!==s){cv.width=cv.height=s}
+  const g=cv.getContext("2d"),c=s/2,R=s*.47;
+  g.clearRect(0,0,s,s);
+  g.save();g.beginPath();g.arc(c,c,R,0,7);g.clip();
+  const n=drops.length;
+  if(n&&vol>0){
+    const h=levelFor(vol/MAX)*2*R, top=c+R-h;
+    if(pour){
+      const grd=g.createLinearGradient(0,c-R,0,top);
+      grd.addColorStop(0,pour+"22");grd.addColorStop(1,pour);
+      g.strokeStyle=grd;g.lineWidth=s*.04;g.lineCap="round";g.beginPath();g.moveTo(c,c-R);
+      for(let y=c-R;y<top;y+=6)g.lineTo(c+Math.sin(y*.05-t*9)*s*.012,y);
+      g.stroke();
+    }
+    g.save();g.beginPath();
+    const amp=s*(pour?.025:.01)*(vol<MAX?1:0);
+    g.moveTo(0,s);
+    for(let x=0;x<=s;x+=4)g.lineTo(x,top+Math.sin(x/s*11+t*2)*amp);
+    g.lineTo(s,s);g.closePath();g.clip();
+    /* Eyni duyğunun damlaları sırasından asılı olmayaraq bir kütləyə toplanır */
+    const groups=new Map();
+    drops.forEach((d,i)=>{
+      const w=Math.max(0,Math.min(1,vol-i));
+      if(!groups.has(d.n))groups.set(d.n,{c:d.c,w:0});
+      groups.get(d.n).w+=w;
+    });
+    const list=[...groups.values()].filter(q=>q.w>0), total=list.reduce((a,q)=>a+q.w,0);
+    const fill=g.createLinearGradient(0,c+R,0,top);
+    let from=0;
+    list.forEach(q=>{
+      q.mid=(from+q.w/2)/total;
+      const edge=q.w*.18/total;
+      fill.addColorStop(Math.min(1,from/total+edge),q.c);
+      from+=q.w;
+      fill.addColorStop(Math.max(0,from/total-edge),q.c);
+    });
+    g.fillStyle=fill;g.fillRect(0,0,s,s);
+    list.forEach((q,i)=>{
+      /* Kütlənin bütün dumanları ortaq mərkəzlə birlikdə hərəkət edir */
+      const p=i*2.4, x=c+Math.sin(t*.45+p)*R*.45;
+      const y=c+R-h*q.mid+Math.cos(t*.6+p*1.7)*R*.1, r=R*(.22+.5*Math.sqrt(q.w/MAX));
+      for(let k=0;k<3;k++){
+        const an=t*.5+k*2.1+p, px=x+Math.cos(an)*r*.35, py=y+Math.sin(an)*r*.22;
+        const m=g.createRadialGradient(px,py,0,px,py,r);
+        m.addColorStop(0,q.c);m.addColorStop(.45,q.c+"b0");m.addColorStop(1,q.c+"00");
+        g.fillStyle=m;g.fillRect(px-r,py-r,2*r,2*r);
+      }
+      const w=g.createRadialGradient(x,y-r*.2,0,x,y-r*.2,r*.6);
+      w.addColorStop(0,"#ffffff40");w.addColorStop(1,"#ffffff00");
+      g.fillStyle=w;g.fillRect(x-r,y-r,2*r,2*r);
+    });
+    g.restore();
+  }
+  const glass=g.createRadialGradient(c,c,R*.55,c,c,R);
+  glass.addColorStop(0,"#ffffff00");glass.addColorStop(1,"#c5ccff70");
+  g.fillStyle=glass;g.fillRect(0,0,s,s);
+  g.restore();
+  g.lineWidth=Math.max(1,s*.008);g.strokeStyle="#9aa3e8";g.beginPath();g.arc(c,c,R,0,7);g.stroke();
+  g.lineCap="round";g.strokeStyle="#ffffffd0";g.lineWidth=s*.028;g.beginPath();g.arc(c,c,R*.82,3.5,4.4);g.stroke();
+  g.fillStyle="#ffffffc0";g.beginPath();g.arc(c+R*.48,c+R*.55,s*.018,0,7);g.fill();
+}
+function frame(ms){
+  const t=still?0:ms/1000;
+  shown+=(draft.drops.length-shown)*(still?1:.07);
+  if(Math.abs(draft.drops.length-shown)<.01)shown=draft.drops.length;
+  const last=draft.drops[draft.drops.length-1];
+  paint($("orb"),draft.drops,shown,t,!still&&ms<pourUntil&&last?last.c:null);
+  if(opened)paint($("big"),opened.drops,opened.drops.length,t);
+  requestAnimationFrame(frame);
+}
+
+function mixList(el,drops){
+  const m={};drops.forEach(d=>(m[d.n]=m[d.n]||{c:d.c,k:0}).k++);
+  el.replaceChildren(...Object.entries(m).sort((a,b)=>b[1].k-a[1].k).map(([n,v])=>{
+    const li=document.createElement("li"),i=document.createElement("i"),sp=document.createElement("span");
+    li.style.setProperty("--c",v.c);
+    sp.textContent=v.k*ML+" ml, "+Math.round(v.k/drops.length*100)+"%";
+    li.append(i,n,sp);return li;
+  }));
+}
+function emoButton(e){
+  const b=document.createElement("button");
+  b.className="emo";b.textContent=e.n;b.style.setProperty("--c",e.c);
+  b.disabled=!ready||!!days[draft.date]||draft.drops.length>=MAX;
+  b.onclick=()=>{
+    rollover();
+    if(days[draft.date]||draft.drops.length>=MAX)return;
+    draft.drops.push({n:e.n,c:e.c});pourUntil=performance.now()+900;disarm();
+    say(draft.drops.length===MAX?"Kürə doldu. Günü möhürləyə bilərsən.":"");
+    render();saveDraft();
+  };
+  return b;
+}
+function render(){
+  const all=BASE.concat(custom), ring=all.slice(0,9), sealed=!!days[draft.date];
+  const st=$("stage");st.querySelectorAll(".emo").forEach(x=>x.remove());
+  ring.forEach((e,i)=>{
+    const b=emoButton(e),a=-Math.PI/2+i*2*Math.PI/ring.length;
+    b.style.left=50+40*Math.cos(a)+"%";b.style.top=50+40*Math.sin(a)+"%";st.append(b);
+  });
+  $("extra").replaceChildren(...all.slice(9).map(emoButton));
+  $("date").textContent=nice(draft.date)+(sealed?", möhürlənib":"");
+  $("vol").textContent=draft.drops.length*ML+" / 1000 ml";
+  mixList($("mix"),draft.drops);
+  $("note").disabled=!ready||sealed;
+  if(document.activeElement!==$("note"))$("note").value=draft.note;
+  $("undo").disabled=!ready||sealed||!draft.drops.length;
+  $("seal").disabled=!ready||sealed||!draft.drops.length;
+  $("addBtn").disabled=!ready;
+  const keys=Object.keys(days).sort().reverse();
+  $("empty").hidden=keys.length>0;
+  $("shelf").replaceChildren(...keys.map(k=>{
+    const b=document.createElement("button"),cv=document.createElement("canvas");
+    b.append(cv,nice(k));
+    b.onclick=()=>{
+      opened=days[k];$("mdate").textContent=nice(k);$("note2").textContent=opened.note;
+      mixList($("mix2"),opened.drops);$("modal").hidden=false;$("close").focus();
+    };
+    return b;
+  }));
+  keys.forEach((k,i)=>paint($("shelf").children[i].firstChild,days[k].drops,days[k].drops.length,i));
+}
+
+/* Gün dəyişəndə möhürlənməmiş kürə öz tarixi ilə arxivə keçir */
+async function rollover(){
+  if(draft.date===today())return;
+  const old=draft;
+  draft={date:today(),drops:[],note:""};shown=0;
+  if(old.drops.length&&!days[old.date]){days[old.date]=old;await save("day:"+old.date,old)}
+  render();saveDraft();
+}
+function disarm(){armed=false;$("seal").textContent="Günü arxivə möhürlə"}
+$("seal").onclick=async()=>{
+  if(!armed){armed=true;$("seal").textContent="Bəli, möhürlə";say("Möhürlənən kürəni dəyişmək və silmək olmur. Təsdiq üçün yenidən toxun.");return}
+  disarm();
+  const d=JSON.parse(JSON.stringify(draft));
+  const ok=await save("day:"+d.date,d);
+  if(!ok&&store){say("Arxivə yazılmadı. Bir az sonra yenidən yoxla.");return}
+  days[d.date]=d;
+  say(ok?"Xatirə arxivə əlavə olundu.":"Bu pəncərədə daimi yaddaş yoxdur. Ehtiyat nüsxə yüklə.");
+  render();
+};
+$("undo").onclick=()=>{draft.drops.pop();disarm();say("");render();saveDraft()};
+$("note").oninput=e=>{draft.note=e.target.value;clearTimeout($("note").t);$("note").t=setTimeout(saveDraft,700)};
+$("addBtn").onclick=async()=>{
+  const n=$("newName").value.trim();
+  if(!n){say("Duyğuya ad ver.");return}
+  if(BASE.concat(custom).some(e=>e.n.toLocaleLowerCase("az")===n.toLocaleLowerCase("az"))){say("Bu adda duyğu artıq var.");return}
+  custom.push({n,c:$("newColor").value});$("newName").value="";
+  render();
+  say(await save("emotions",custom)?n+" əlavə olundu.":n+" əlavə olundu, amma yadda saxlanmadı.");
+};
+$("close").onclick=()=>{$("modal").hidden=true;opened=null};
+addEventListener("keydown",e=>{if(e.key==="Escape")$("close").onclick()});
+$("exp").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({custom,days})],{type:"application/json"}));
+  a.download="duygu-arxivi-"+today()+".json";a.click();
+};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  try{
+    const data=JSON.parse(await e.target.files[0].text());
+    const hex=x=>x&&typeof x.n==="string"&&/^#[0-9a-f]{6}$/i.test(x.c);
+    for(const [k,d] of Object.entries(data.days||{})){
+      if(/^\d{4}-\d\d-\d\d$/.test(k)&&!days[k]&&Array.isArray(d.drops)&&d.drops.length<=MAX&&d.drops.every(hex)){
+        days[k]={date:k,drops:d.drops,note:String(d.note||"")};await save("day:"+k,days[k]);
+      }
+    }
+    (data.custom||[]).filter(hex).forEach(x=>{if(!BASE.concat(custom).some(y=>y.n===x.n))custom.push(x)});
+    await save("emotions",custom);render();say("Nüsxə bərpa olundu.");
+  }catch(err){say("Bu fayl oxunmadı. Arxivin .json nüsxəsini seç.")}
+  e.target.value="";
+};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ready)rollover()});
+
+(async()=>{
+  render();say("Yüklənir...");
+  let savedDraft=null;
+  if(store){
+    custom=await load("emotions")||[];
+    savedDraft=await load("draft");
+    try{
+      const r=await store.list("day:");
+      for(const item of (r&&r.keys)||[]){
+        const k=typeof item==="string"?item:item.key, d=await load(k);
+        if(d)days[k.slice(4)]=d;
+      }
+    }catch(e){canSave=false}
+  }
+  if(savedDraft)draft=savedDraft;
+  shown=draft.drops.length;ready=true;
+  say(!store?"Bu pəncərədə daimi yaddaş yoxdur. Nüsxə yükləməyi unutma.":!canSave?"Yaddaş oxunmadı, ona görə yazma dayandırılıb. Səhifəni yenilə.":"");
+  render();await rollover();
+})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
